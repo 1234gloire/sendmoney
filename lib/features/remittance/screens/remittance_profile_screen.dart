@@ -1,0 +1,236 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/routes.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../theme/remittance_theme.dart';
+import '../widgets/remittance_widgets.dart';
+
+/// Profil simplifié de l'app remittance : identité + paramètres + déconnexion.
+class RemittanceProfileScreen extends ConsumerWidget {
+  const RemittanceProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authProvider).user;
+    final fullName = user?.fullName.trim().isNotEmpty == true
+        ? user!.fullName
+        : 'Utilisateur';
+    final phone = user?.phone ?? '';
+    final initials = _initials(fullName);
+
+    return Scaffold(
+      backgroundColor: RemitColors.background,
+      appBar: AppBar(
+        backgroundColor: RemitColors.background,
+        foregroundColor: RemitColors.textPrimary,
+        elevation: 0,
+        title: const Text('Profil'),
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            // Carte identité
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [RemitColors.gradientStart, RemitColors.gradientEnd],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: RemitStyle.brLg,
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 28,
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
+                    child: Text(
+                      initials,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(fullName,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text(phone,
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 13)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            _SectionLabel('Sécurité'),
+            _SettingTile(
+              icon: Icons.fingerprint_rounded,
+              title: 'Méthode de confirmation',
+              subtitle: 'Biométrie puis PIN',
+              onTap: () => _soon(context),
+            ),
+            _SettingTile(
+              icon: Icons.lock_outline_rounded,
+              title: 'Modifier mon code PIN',
+              onTap: () => context.push(AppRoutes.createPin),
+            ),
+
+            const SizedBox(height: 16),
+            _SectionLabel('Conformité'),
+            _SettingTile(
+              icon: Icons.badge_outlined,
+              title: 'Vérification d\'identité (KYC)',
+              onTap: () => context.push(AppRoutes.kyc),
+            ),
+
+            const SizedBox(height: 16),
+            _SectionLabel('Support'),
+            _SettingTile(
+              icon: Icons.help_outline_rounded,
+              title: 'Aide & contact',
+              onTap: () => _soon(context),
+            ),
+
+            const SizedBox(height: 28),
+            RemitButton(
+              label: 'Se déconnecter',
+              isOutlined: true,
+              icon: Icons.logout_rounded,
+              onPressed: () => _confirmLogout(context, ref),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) {
+      return parts.first.characters.take(2).toString().toUpperCase();
+    }
+    return (parts.first.characters.first + parts[1].characters.first)
+        .toUpperCase();
+  }
+
+  void _soon(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Bientôt disponible'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Se déconnecter ?'),
+        content: const Text('Vous devrez vous reconnecter pour envoyer.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Déconnexion',
+                style: TextStyle(color: RemitColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await ref.read(authProvider.notifier).logout();
+    if (context.mounted) context.go(AppRoutes.login);
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  const _SectionLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, left: 4),
+      child: Text(
+        text.toUpperCase(),
+        style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
+            color: RemitColors.textSecondary),
+      ),
+    );
+  }
+}
+
+class _SettingTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  const _SettingTile({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: RemitColors.surface,
+        borderRadius: RemitStyle.br,
+        border: Border.all(color: RemitColors.border),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: RemitStyle.br),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: RemitColors.accent.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, color: RemitColors.accent, size: 20),
+        ),
+        title: Text(title,
+            style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: RemitColors.textPrimary)),
+        subtitle: subtitle != null
+            ? Text(subtitle!,
+                style: const TextStyle(
+                    fontSize: 12.5, color: RemitColors.textSecondary))
+            : null,
+        trailing: const Icon(Icons.arrow_forward_ios_rounded,
+            size: 14, color: RemitColors.textSecondary),
+        onTap: onTap,
+      ),
+    );
+  }
+}

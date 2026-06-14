@@ -35,6 +35,30 @@ class RemittanceService {
     });
   }
 
+  /// Liste les transferts RÉELS de l'utilisateur (RLS: select own).
+  /// Exclut les devis non finalisés ('quoted') et expirés sans paiement :
+  /// ce ne sont pas des transferts, juste des estimations abandonnées.
+  static Future<List<Map<String, dynamic>>> listMyRemittances({
+    int limit = 50,
+  }) async {
+    try {
+      final rows = await SupabaseService.client
+          .from('remittances')
+          .select(
+            'id, reference, status, send_currency, send_amount, fee_amount, '
+            'total_charged, receive_currency, receive_amount, fx_rate, '
+            'recipient_phone, recipient_first_name, recipient_last_name, '
+            'recipient_provider, created_at, completed_at',
+          )
+          .not('status', 'in', '(quoted,expired)')
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {
+      return [];
+    }
+  }
+
   /// Déclenche la collecte via l'Edge Function (valide le PIN côté serveur).
   /// Renvoie `{success, status, reference, ...}` ou `{success:false, error}`.
   static Future<Map<String, dynamic>> initiateCollection({

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../core/services/storage_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../app/routes.dart';
 import '../auth/providers/auth_provider.dart';
@@ -57,24 +56,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     }
     final authState = ref.read(authProvider);
     final user = authState.user;
-    if (user != null && isWalletRole(user.role)) {
-      final hasTrustedLock = await StorageService.hasTrustedDeviceLock(user.id);
-      if (!mounted) return;
 
-      if (hasTrustedLock) {
-        context.go(AppRoutes.unlock);
-        return;
-      }
-
-      if (authState.hasPinConfigured) {
-        context.go(AppRoutes.unlockSetup);
-        return;
-      }
-
-      context.go(AppRoutes.createPin);
-      return;
-    }
-
+    // Pivot remittance : plus de verrouillage PIN wallet au démarrage.
+    // La confirmation d'envoi se fait par biométrie au moment du transfert.
     if (!mounted) return;
     context.go(
       defaultRouteForResolvedAuth(

@@ -14,6 +14,8 @@ class AppRoutes {
   static const transfer = '/transfer';
   static const transferConfirm = '/transfer/confirm';
   static const remittance = '/remittance';
+  static const remittanceHome = '/remittance-home';
+  static const remittanceProfile = '/remittance-profile';
   static const cashIn = '/cash-in';
   static const agentCashInScan = '/agent-cash-in-scan';
   static const cashOut = '/cash-out';
@@ -75,5 +77,7 @@ String defaultRouteForResolvedAuth(
     return AppRoutes.backofficeAccess;
   }
 
-  return AppRoutes.home;
+  // Pivot 100% remittance : tous les utilisateurs opérationnels arrivent sur
+  // l'accueil des transferts internationaux.
+  return AppRoutes.remittanceHome;
 }
