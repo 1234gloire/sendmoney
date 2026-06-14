@@ -19,6 +19,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _firstNameCtrl = TextEditingController();
   final _lastNameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
   bool _acceptedTerms = false;
@@ -28,6 +29,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _firstNameCtrl.dispose();
     _lastNameCtrl.dispose();
     _phoneCtrl.dispose();
+    _emailCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmCtrl.dispose();
     super.dispose();
@@ -43,10 +45,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       firstName: _firstNameCtrl.text.trim(),
       lastName: _lastNameCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
+      email: _emailCtrl.text.trim(),
       password: _passwordCtrl.text,
     );
     if (success && mounted) {
-      context.go(AppRoutes.otp, extra: {'phone': _phoneCtrl.text.trim(), 'isRegister': true});
+      context.go(AppRoutes.otp, extra: {'email': _emailCtrl.text.trim(), 'isRegister': true});
     }
   }
 
@@ -97,6 +100,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   keyboardType: TextInputType.phone,
                   prefixIcon: const Icon(Icons.phone_outlined, color: AppColors.textHint),
                   validator: Validators.phone,
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  label: 'Adresse email',
+                  hint: 'exemple@email.com',
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textHint),
+                  validator: Validators.email,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(

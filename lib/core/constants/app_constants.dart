@@ -2,12 +2,16 @@ class AppConstants {
   static const String appName = 'SendMoney';
   static const String currency = 'XAF';
   static const String currencySymbol = 'FCFA';
+  static const String backofficeWebUrl = String.fromEnvironment(
+    'BACKOFFICE_WEB_URL',
+    defaultValue: '',
+  );
 
   static const int otpLength = 6;
   static const int pinLength = 4;
   static const int maxLoginAttempts = 5;
   static const int otpExpiryMinutes = 10;
-  static const int withdrawalCodeExpiryMinutes = 10;
+  static const int withdrawalCodeExpiryMinutes = 5;
 
   static const double transferFeePercent = 1.0;
   static const double withdrawalFeePercent = 1.5;
@@ -25,7 +29,11 @@ class AppConstants {
 
   static const String keyAuthToken = 'auth_token';
   static const String keyRefreshToken = 'refresh_token';
-  static const String keyUserPin = 'user_pin';
   static const String keyUserId = 'user_id';
   static const String keyIsLoggedIn = 'is_logged_in';
+  static const String keyTrustedUserId = 'trusted_user_id';
+  static const String keyUnlockPinHash = 'unlock_pin_hash';
+  static const String keyBiometricUnlockEnabled = 'biometric_unlock_enabled';
+
+  static bool get hasBackofficeWebUrl => backofficeWebUrl.trim().isNotEmpty;
 }

@@ -1,6 +1,8 @@
-enum KycTier { tier1, tier2 }
+enum KycTier { tier0, tier1, tier2, tier3 }
+
 enum AccountStatus { active, suspended, closed }
-enum UserRole { client, agent, merchant }
+
+enum UserRole { client, agent, merchant, support, admin }
 
 class UserModel {
   final String id;
@@ -32,15 +34,38 @@ class UserModel {
   String get fullName => '$firstName $lastName';
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    // Gestion full_name (Supabase) ou first_name/last_name séparés
+    String firstName = json['first_name'] ?? '';
+    String lastName = json['last_name'] ?? '';
+    if (firstName.isEmpty && json['full_name'] != null) {
+      final parts = (json['full_name'] as String).trim().split(' ');
+      firstName = parts.first;
+      lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+    }
+
     return UserModel(
       id: json['id'],
-      firstName: json['first_name'],
-      lastName: json['last_name'],
-      phone: json['phone'],
-      role: UserRole.values.firstWhere((e) => e.name == json['role'], orElse: () => UserRole.client),
-      kycTier: KycTier.values.firstWhere((e) => e.name == json['kyc_tier'], orElse: () => KycTier.tier1),
-      status: AccountStatus.values.firstWhere((e) => e.name == json['status'], orElse: () => AccountStatus.active),
-      createdAt: DateTime.parse(json['created_at']),
+      firstName: firstName,
+      lastName: lastName,
+      phone: json['phone'] ?? '',
+      // DB utilise 'user', Dart utilise 'client'
+      role: UserRole.values.firstWhere(
+        (e) =>
+            e.name == json['role'] ||
+            (e == UserRole.client && json['role'] == 'user'),
+        orElse: () => UserRole.client,
+      ),
+      kycTier: KycTier.values.firstWhere(
+        (e) => e.name == json['kyc_tier'],
+        orElse: () => KycTier.tier0,
+      ),
+      status: AccountStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => AccountStatus.active,
+      ),
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : DateTime.now(),
       email: json['email'],
       avatarUrl: json['avatar_url'],
       isBiometricEnabled: json['is_biometric_enabled'] ?? false,
@@ -49,10 +74,9 @@ class UserModel {
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'first_name': firstName,
-    'last_name': lastName,
+    'full_name': fullName,
     'phone': phone,
-    'role': role.name,
+    'role': role == UserRole.client ? 'user' : role.name,
     'kyc_tier': kycTier.name,
     'status': status.name,
     'created_at': createdAt.toIso8601String(),

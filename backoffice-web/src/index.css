@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  background: #091412;
+  color: #e7f4f2;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top, rgba(69, 208, 194, 0.1), transparent 35%),
+    #091412;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-3xl border border-stroke bg-panel shadow-panel;
+  }
+
+  .panel-soft {
+    @apply rounded-2xl border border-stroke bg-panelSoft;
+  }
+
+  .field {
+    @apply h-11 w-full rounded-2xl border border-stroke bg-shell px-4 text-sm text-white outline-none transition placeholder:text-slate-400 focus:border-accent;
+  }
+
+  .textarea {
+    @apply w-full rounded-2xl border border-stroke bg-shell px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-400 focus:border-accent;
+    min-height: 120px;
+  }
+
+  .button-primary {
+    @apply inline-flex items-center justify-center rounded-2xl bg-accent px-4 py-2.5 text-sm font-semibold text-ink transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .button-secondary {
+    @apply inline-flex items-center justify-center rounded-2xl border border-stroke bg-panelSoft px-4 py-2.5 text-sm font-semibold text-white transition hover:border-accent hover:text-accent;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold;
+  }
+}

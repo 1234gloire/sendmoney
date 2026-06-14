@@ -1,5 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../constants/app_constants.dart';
+import '../utils/security_utils.dart';
 
 class StorageService {
   static const _storage = FlutterSecureStorage(
@@ -22,25 +24,80 @@ class StorageService {
     return _storage.read(key: AppConstants.keyRefreshToken);
   }
 
-  static Future<void> savePin(String pin) async {
-    await _storage.write(key: AppConstants.keyUserPin, value: pin);
-  }
-
-  static Future<String?> getPin() async {
-    return _storage.read(key: AppConstants.keyUserPin);
-  }
-
-  static Future<bool> verifyPin(String pin) async {
-    final stored = await getPin();
-    return stored == pin;
-  }
-
   static Future<void> saveUserId(String id) async {
     await _storage.write(key: AppConstants.keyUserId, value: id);
   }
 
   static Future<String?> getUserId() async {
     return _storage.read(key: AppConstants.keyUserId);
+  }
+
+  static Future<void> saveTrustedDeviceLock({
+    required String userId,
+    required String pin,
+  }) async {
+    await _storage.write(key: AppConstants.keyTrustedUserId, value: userId);
+    await _storage.write(
+      key: AppConstants.keyUnlockPinHash,
+      value: SecurityUtils.hashDevicePin(userId: userId, pin: pin),
+    );
+  }
+
+  static Future<bool> hasTrustedDeviceLock(String userId) async {
+    final trustedUserId = await _storage.read(
+      key: AppConstants.keyTrustedUserId,
+    );
+    final unlockPinHash = await _storage.read(
+      key: AppConstants.keyUnlockPinHash,
+    );
+    return trustedUserId == userId &&
+        unlockPinHash != null &&
+        unlockPinHash.isNotEmpty;
+  }
+
+  static Future<bool> verifyTrustedDevicePin({
+    required String userId,
+    required String pin,
+  }) async {
+    final trustedUserId = await _storage.read(
+      key: AppConstants.keyTrustedUserId,
+    );
+    final storedHash = await _storage.read(key: AppConstants.keyUnlockPinHash);
+    if (trustedUserId != userId || storedHash == null || storedHash.isEmpty) {
+      return false;
+    }
+
+    return storedHash == SecurityUtils.hashDevicePin(userId: userId, pin: pin);
+  }
+
+  static Future<void> clearTrustedDeviceLock() async {
+    final trustedUserId = await _storage.read(
+      key: AppConstants.keyTrustedUserId,
+    );
+    await _storage.delete(key: AppConstants.keyTrustedUserId);
+    await _storage.delete(key: AppConstants.keyUnlockPinHash);
+    if (trustedUserId != null && trustedUserId.isNotEmpty) {
+      await _storage.delete(key: _biometricKey(trustedUserId));
+    }
+  }
+
+  static Future<void> saveBiometricUnlockPreference({
+    required String userId,
+    required bool enabled,
+  }) async {
+    await _storage.write(
+      key: _biometricKey(userId),
+      value: enabled ? 'true' : 'false',
+    );
+  }
+
+  static Future<bool> isBiometricUnlockEnabled(String userId) async {
+    final value = await _storage.read(key: _biometricKey(userId));
+    return value == 'true';
+  }
+
+  static String _biometricKey(String userId) {
+    return '${AppConstants.keyBiometricUnlockEnabled}_$userId';
   }
 
   static Future<void> clearAll() async {

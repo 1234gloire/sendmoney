@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:pinput/pinput.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -9,10 +8,10 @@ import '../../../app/routes.dart';
 import '../providers/auth_provider.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
-  final String phone;
+  final String email;
   final bool isRegister;
 
-  const OtpScreen({super.key, required this.phone, this.isRegister = false});
+  const OtpScreen({super.key, required this.email, this.isRegister = false});
 
   @override
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
@@ -30,7 +29,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   void _startCountdown() {
-    setState(() { _secondsLeft = 60; _canResend = false; });
+    setState(() {
+      _secondsLeft = 60;
+      _canResend = false;
+    });
     Future.doWhile(() async {
       await Future.delayed(const Duration(seconds: 1));
       if (!mounted) return false;
@@ -44,15 +46,17 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   Future<void> _verify() async {
-    if (_otp.length < 6) return;
+    if (_otp.length < 8) return;
     final success = await ref.read(authProvider.notifier).verifyOtp(_otp);
-    if (success && mounted) {
-      if (widget.isRegister) {
-        context.go(AppRoutes.createPin);
-      } else {
-        context.go(AppRoutes.home);
-      }
+    if (!success || !mounted) return;
+
+    if (widget.isRegister) {
+      context.go(AppRoutes.createPin, extra: const {'showKycOnboarding': true});
+      return;
     }
+
+    final user = ref.read(authProvider).user;
+    context.go(defaultRouteForUser(user));
   }
 
   @override
@@ -63,7 +67,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final defaultPinTheme = PinTheme(
       width: 52,
       height: 56,
-      textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary, fontFamily: 'Poppins'),
+      textStyle: const TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
@@ -72,7 +80,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Vérification OTP'), leading: IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded), onPressed: () => context.pop())),
+      appBar: AppBar(
+        title: const Text('Vérification email'),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          onPressed: () => context.pop(),
+        ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -81,21 +95,35 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             children: [
               const SizedBox(height: 32),
               Container(
-                width: 72, height: 72,
-                decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
-                child: const Icon(Icons.sms_outlined, size: 36, color: AppColors.primary),
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.mark_email_unread_outlined,
+                  size: 36,
+                  color: AppColors.primary,
+                ),
               ),
               const SizedBox(height: 24),
-              const Text('Code de vérification', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              const Text(
+                'Code de vérification',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 8),
               Text(
-                'Un code à 6 chiffres a été envoyé au\n${widget.phone}',
+                'Un code à 8 chiffres a été envoyé à\n${widget.email}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 36),
               Pinput(
-                length: 6,
+                length: 8,
                 defaultPinTheme: defaultPinTheme,
                 focusedPinTheme: defaultPinTheme.copyDecorationWith(
                   border: Border.all(color: AppColors.primary, width: 2),
@@ -109,29 +137,37 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               ),
               if (state.error != null) ...[
                 const SizedBox(height: 16),
-                Text(state.error!, style: const TextStyle(color: AppColors.error, fontSize: 13)),
+                Text(
+                  state.error!,
+                  style: const TextStyle(color: AppColors.error, fontSize: 13),
+                ),
               ],
               const SizedBox(height: 32),
-              AppButton(label: 'Vérifier', onPressed: _otp.length == 6 ? _verify : null, isLoading: isLoading),
+              AppButton(
+                label: 'Vérifier',
+                onPressed: _otp.length == 8 ? _verify : null,
+                isLoading: isLoading,
+              ),
               const SizedBox(height: 24),
               if (_canResend)
                 TextButton(
                   onPressed: () {
-                    ref.read(authProvider.notifier).sendOtp(widget.phone);
+                    ref.read(authProvider.notifier).sendOtp(widget.email);
                     _startCountdown();
                   },
-                  child: const Text('Renvoyer le code', style: TextStyle(color: AppColors.primary)),
+                  child: const Text(
+                    'Renvoyer le code',
+                    style: TextStyle(color: AppColors.primary),
+                  ),
                 )
               else
                 Text(
                   'Renvoyer dans ${_secondsLeft}s',
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                  ),
                 ),
-              const SizedBox(height: 16),
-              const Text(
-                'Code de test : 123456',
-                style: TextStyle(fontSize: 12, color: AppColors.textHint),
-              ),
             ],
           ),
         ),

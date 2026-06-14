@@ -19,12 +19,20 @@ class CurrencyFormatter {
 }
 
 class DateFormatter {
+  static DateFormat _buildFormat(String pattern, [String? locale]) {
+    try {
+      return DateFormat(pattern, locale);
+    } catch (_) {
+      return DateFormat(pattern);
+    }
+  }
+
   static String formatDate(DateTime date) {
-    return DateFormat('dd/MM/yyyy', 'fr_FR').format(date);
+    return _buildFormat('dd/MM/yyyy', 'fr_FR').format(date);
   }
 
   static String formatDateTime(DateTime date) {
-    return DateFormat('dd/MM/yyyy à HH:mm', 'fr_FR').format(date);
+    return _buildFormat('dd/MM/yyyy à HH:mm', 'fr_FR').format(date);
   }
 
   static String formatRelative(DateTime date) {
@@ -39,7 +47,7 @@ class DateFormatter {
   }
 
   static String formatTime(DateTime date) {
-    return DateFormat('HH:mm').format(date);
+    return _buildFormat('HH:mm').format(date);
   }
 }
 
@@ -53,7 +61,9 @@ class Validators {
   }
 
   static String? required(String? value, [String? fieldName]) {
-    if (value == null || value.trim().isEmpty) return '${fieldName ?? 'Ce champ'} est requis';
+    if (value == null || value.trim().isEmpty) {
+      return '${fieldName ?? 'Ce champ'} est requis';
+    }
     return null;
   }
 
@@ -62,8 +72,19 @@ class Validators {
     final amount = double.tryParse(value.replaceAll(' ', ''));
     if (amount == null) return 'Montant invalide';
     if (amount <= 0) return 'Le montant doit être supérieur à 0';
-    if (min != null && amount < min) return 'Montant minimum : ${min.toInt()} XAF';
-    if (max != null && amount > max) return 'Montant maximum : ${max.toInt()} XAF';
+    if (min != null && amount < min) {
+      return 'Montant minimum : ${min.toInt()} XAF';
+    }
+    if (max != null && amount > max) {
+      return 'Montant maximum : ${max.toInt()} XAF';
+    }
+    return null;
+  }
+
+  static String? email(String? value) {
+    if (value == null || value.isEmpty) return "L'email est requis";
+    final emailRegex = RegExp(r'^[\w\.\+\-]+@[\w\-]+\.[a-zA-Z]{2,}$');
+    if (!emailRegex.hasMatch(value.trim())) return 'Email invalide';
     return null;
   }
 

@@ -1,5 +1,15 @@
-enum TransactionType { transfer, deposit, withdrawal, merchantPayment, fee, commission }
+enum TransactionType {
+  transfer,
+  deposit,
+  withdrawal,
+  merchantPayment,
+  reversal,
+  fee,
+  commission,
+}
+
 enum TransactionStatus { pending, success, failed, cancelled }
+
 enum TransactionDirection { sent, received }
 
 class TransactionModel {
@@ -41,13 +51,52 @@ class TransactionModel {
     this.agentName,
   });
 
+  /// Factory pour les données venant de Supabase (avec joins)
+  factory TransactionModel.fromSupabase(
+    Map<String, dynamic> json,
+    String currentUserId,
+  ) {
+    final sender = json['sender'] as Map<String, dynamic>?;
+    final receiver = json['receiver'] as Map<String, dynamic>?;
+    final metadata = json['metadata'] as Map<String, dynamic>? ?? {};
+    final isSender = json['sender_id'] == currentUserId;
+
+    return TransactionModel(
+      id: json['id'],
+      walletId: currentUserId,
+      type: _typeFromDb(json['type'] as String),
+      status: _statusFromDb(json['status'] as String),
+      direction: isSender
+          ? TransactionDirection.sent
+          : TransactionDirection.received,
+      amount: (json['amount'] as num).toDouble(),
+      fee: (json['fees'] as num?)?.toDouble() ?? 0,
+      currency: json['currency'] ?? 'XAF',
+      createdAt: DateTime.parse(json['created_at']),
+      senderName: sender?['full_name'],
+      senderPhone: sender?['phone'],
+      receiverName: receiver?['full_name'],
+      receiverPhone: receiver?['phone'],
+      reference: json['reference'],
+      description: json['description'],
+      merchantName: metadata['merchant_name'],
+      agentName: metadata['agent_name'],
+    );
+  }
+
   factory TransactionModel.fromJson(Map<String, dynamic> json) {
     return TransactionModel(
       id: json['id'],
-      walletId: json['wallet_id'],
-      type: TransactionType.values.firstWhere((e) => e.name == json['type']),
-      status: TransactionStatus.values.firstWhere((e) => e.name == json['status']),
-      direction: TransactionDirection.values.firstWhere((e) => e.name == json['direction']),
+      walletId: json['wallet_id'] ?? '',
+      type: _typeFromDb(json['type'] as String? ?? 'transfer'),
+      status: TransactionStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => TransactionStatus.pending,
+      ),
+      direction: TransactionDirection.values.firstWhere(
+        (e) => e.name == json['direction'],
+        orElse: () => TransactionDirection.sent,
+      ),
       amount: (json['amount'] as num).toDouble(),
       fee: (json['fee'] as num?)?.toDouble() ?? 0,
       currency: json['currency'] ?? 'XAF',
@@ -61,5 +110,37 @@ class TransactionModel {
       merchantName: json['merchant_name'],
       agentName: json['agent_name'],
     );
+  }
+
+  static TransactionType _typeFromDb(String type) {
+    switch (type) {
+      case 'cashin':
+        return TransactionType.deposit;
+      case 'cashout':
+        return TransactionType.withdrawal;
+      case 'payment':
+        return TransactionType.merchantPayment;
+      case 'reversal':
+        return TransactionType.reversal;
+      case 'fee':
+        return TransactionType.fee;
+      case 'commission':
+        return TransactionType.commission;
+      default:
+        return TransactionType.transfer;
+    }
+  }
+
+  static TransactionStatus _statusFromDb(String status) {
+    switch (status) {
+      case 'completed':
+        return TransactionStatus.success;
+      case 'failed':
+        return TransactionStatus.failed;
+      case 'cancelled':
+        return TransactionStatus.cancelled;
+      default:
+        return TransactionStatus.pending;
+    }
   }
 }

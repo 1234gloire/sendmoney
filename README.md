@@ -81,3 +81,72 @@ Reporting : Exportation des rapports financiers pour la banque centrale (BEAC/CO
    SMS OTP : Prévoir un budget (ex: Twilio ou agrégateur local comme Infobip).
    Hébergement : Environ 100-200$ / mois au début.
    Maintenance : Prévoir une équipe pour le support technique 24/7.
+
+
+   glr 
+   Après cette passe, le prochain vrai chantier métier sera:
+
+incidents transactionnels
+correction / reversal contrôlé par backoffice
+traitement des erreurs support
+Donc ma reco nette:
+
+maintenant: validation réelle
+juste après: gestion des incidents transactionnels
+Si tu veux, je te prépare tout de suite le plan de validation réelle exact, compte par compte et action par action.
+
+Le module incidents / disputes / reversal tient maintenant correctement.
+
+La suite logique, si tu veux garder le bon ordre produit, c’est soit:
+
+notifications utilisateur sur l’avancement d’un dossier
+soit auth mobile téléphone + OTP pour se rapprocher encore plus de Wave
+Mon avis: notifications dossier avant le grand chantier auth.
+
+
+ Phase 1 client — 2 choses restantes
+                                                                                                                                      
+  ┌──────────────────┬──────────────────────────────────────────────────────────────────────┐
+  │                  │                                                                      │
+  ├──────────────────┼──────────────────────────────────────────────────────────────────────┤
+  │ ⬜ Profil        │ UI existe, édition non implémentée (modifier nom, téléphone, avatar) │
+  ├──────────────────┼──────────────────────────────────────────────────────────────────────┤
+  │ ⬜ Notifications │ Rien de commencé                                                     │
+  └──────────────────┴──────────────────────────────────────────────────────────────────────┘
+
+  ---
+  Phase 2 agent — EN COURS (priorité)
+
+  ┌────────────────────────────────┬──────────────────────────────────────────────────────┐
+  │                                │                                                      │
+  ├────────────────────────────────┼──────────────────────────────────────────────────────┤
+  │ ⬜ Table cashout_requests      │ Supabase — QR temporaire, expirant, usage unique     │
+  ├────────────────────────────────┼──────────────────────────────────────────────────────┤
+  │ ⬜ RPC process_cashout_request │ Atomique : valide QR + débite client + crédite agent │
+  ├────────────────────────────────┼──────────────────────────────────────────────────────┤
+  │ ⬜ Écran agent scan QR cashout │ agent_cashout_scan_screen.dart existe mais vide      │
+  ├────────────────────────────────┼──────────────────────────────────────────────────────┤
+  │ ⬜ Écran agent scan QR cashin  │ agent_cashin_scan_screen.dart existe mais vide       │
+  ├────────────────────────────────┼──────────────────────────────────────────────────────┤
+  │ ⬜ Espace agent complet        │ Dashboard agent, historique commissions, etc.        │
+  └────────────────────────────────┴──────────────────────────────────────────────────────┘
+
+  ---
+  Phase 3
+
+  ┌────────────────────────────┬────────────────────────────────────────────┐
+  │                            │                                            │
+  ├────────────────────────────┼────────────────────────────────────────────┤
+  │ ⬜ Espace marchand complet │ Dashboard transactions reçues, stats, etc. │
+  ├────────────────────────────┼────────────────────────────────────────────┤
+  │ ⬜ Intégration MTN/Airtel  │ Mobile Money (gros chantier)               │
+  └────────────────────────────┴────────────────────────────────────────────┘
+
+  ---
+  Backoffice — ✅ bugs corrigés, mais UI à vérifier
+
+  Les screens existent tous. À tester fonctionnellement maintenant que les RPCs sont corrigées.
+
+  ---
+  Par où tu veux aller ? La Phase 2 agent (scan QR cashout) est la priorité logique car c'est le flux le plus critique encore
+  manquant.
