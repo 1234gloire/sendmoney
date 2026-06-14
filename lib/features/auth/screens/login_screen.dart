@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/services/storage_service.dart';
 import '../../../app/routes.dart';
 import '../providers/auth_provider.dart';
 
@@ -36,19 +35,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     final authState = ref.read(authProvider);
     final user = authState.user;
-    if (user != null && isWalletRole(user.role)) {
-      final hasTrustedLock = await StorageService.hasTrustedDeviceLock(user.id);
-      if (!mounted) return;
-      if (!hasTrustedLock) {
-        context.go(
-          authState.hasPinConfigured
-              ? AppRoutes.unlockSetup
-              : AppRoutes.createPin,
-        );
-        return;
-      }
-    }
 
+    // Pivot remittance : plus de verrouillage PIN wallet au login.
+    // La confirmation d'envoi se fait par biométrie/PIN au moment du transfert.
+    if (!mounted) return;
     context.go(
       defaultRouteForResolvedAuth(
         user,
@@ -199,57 +189,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Expanded(child: Divider(color: Color(0xFFE1EAFF))),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        'ou',
-                        style: TextStyle(
-                          color: AppColors.textHint,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                    const Expanded(child: Divider(color: Color(0xFFE1EAFF))),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                GestureDetector(
-                  onTap: () => context.go(AppRoutes.registerAgent),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF57C00).withValues(alpha: 0.07),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFFF57C00).withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.storefront_outlined,
-                          color: Color(0xFFF57C00),
-                          size: 20,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'Devenir agent',
-                          style: TextStyle(
-                            color: Color(0xFFF57C00),
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ],
             ),
