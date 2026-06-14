@@ -83,7 +83,7 @@ class RemittanceProfileScreen extends ConsumerWidget {
               icon: Icons.fingerprint_rounded,
               title: 'Méthode de confirmation',
               subtitle: 'Biométrie puis PIN',
-              onTap: () => _soon(context),
+              onTap: () => context.push(AppRoutes.remittanceSecurity),
             ),
             _SettingTile(
               icon: Icons.lock_outline_rounded,

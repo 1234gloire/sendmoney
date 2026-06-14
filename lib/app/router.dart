@@ -29,6 +29,7 @@ import '../features/profile/screens/profile_screen.dart';
 import '../features/remittance/screens/remittance_flow_screen.dart';
 import '../features/remittance/screens/remittance_home_screen.dart';
 import '../features/remittance/screens/remittance_profile_screen.dart';
+import '../features/remittance/screens/remittance_security_screen.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/transfer/screens/transfer_confirm_screen.dart';
 import '../features/transfer/screens/transfer_screen.dart';
@@ -163,6 +164,14 @@ final appRouter = GoRouter(
         allowedRoles: _walletRoles,
         message: 'Accès réservé aux comptes opérationnels.',
         child: RemittanceProfileScreen(),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.remittanceSecurity,
+      builder: (_, __) => const _RoleGate(
+        allowedRoles: _walletRoles,
+        message: 'Accès réservé aux comptes opérationnels.',
+        child: RemittanceSecurityScreen(),
       ),
     ),
     GoRoute(
