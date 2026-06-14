@@ -6,7 +6,9 @@ import '../../../app/routes.dart';
 import '../../../core/services/remittance_service.dart';
 import '../../../core/utils/formatters.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../data/remittance_status.dart';
 import '../theme/remittance_theme.dart';
+import 'remittance_detail_screen.dart';
 
 /// Accueil de l'app remittance : salutation, bouton "Nouvel envoi",
 /// et liste des transferts récents.
@@ -257,82 +259,61 @@ class _RemitTile extends StatelessWidget {
       data['recipient_last_name'],
     ].where((e) => e != null && '$e'.trim().isNotEmpty).join(' ');
     final phone = (data['recipient_phone'] as String?) ?? '';
-    final s = _statusUi(status);
+    final s = RemitStatusUi.of(status);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: RemitColors.surface,
-        borderRadius: RemitStyle.br,
-        border: Border.all(color: RemitColors.border),
+    return GestureDetector(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => RemittanceDetailScreen(data: data),
+        ),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: s.color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: RemitColors.surface,
+          borderRadius: RemitStyle.br,
+          border: Border.all(color: RemitColors.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: s.color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(s.icon, color: s.color, size: 20),
             ),
-            child: Icon(s.icon, color: s.color, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name.isEmpty ? phone : name,
-                  style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: RemitColors.textPrimary),
-                ),
-                const SizedBox(height: 2),
-                Text(s.label,
-                    style: TextStyle(fontSize: 12.5, color: s.color)),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name.isEmpty ? phone : name,
+                    style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: RemitColors.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(s.label,
+                      style: TextStyle(fontSize: 12.5, color: s.color)),
+                ],
+              ),
             ),
-          ),
-          Text(
-            '${CurrencyFormatter.format(recvAmount)} $recvCur',
-            style: const TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w800,
-                color: RemitColors.textPrimary),
-          ),
-        ],
+            Text(
+              '${CurrencyFormatter.format(recvAmount)} $recvCur',
+              style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: RemitColors.textPrimary),
+            ),
+          ],
+        ),
       ),
     );
   }
-
-  _StatusUi _statusUi(String status) {
-    switch (status) {
-      case 'completed':
-        return const _StatusUi(
-            'Reçu', Icons.check_circle_rounded, RemitColors.success);
-      case 'failed':
-      case 'expired':
-      case 'cancelled':
-        return const _StatusUi(
-            'Échoué', Icons.cancel_rounded, RemitColors.error);
-      case 'refunded':
-        return const _StatusUi(
-            'Remboursé', Icons.replay_rounded, RemitColors.warning);
-      case 'refund_pending':
-        return const _StatusUi('Remboursement en cours',
-            Icons.hourglass_top_rounded, RemitColors.warning);
-      default:
-        return const _StatusUi(
-            'En cours', Icons.sync_rounded, RemitColors.accent);
-    }
-  }
-}
-
-class _StatusUi {
-  final String label;
-  final IconData icon;
-  final Color color;
-  const _StatusUi(this.label, this.icon, this.color);
 }
