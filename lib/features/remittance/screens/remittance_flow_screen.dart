@@ -88,7 +88,10 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
 
   // ─── Navigation entre étapes ────────────────────────────────────────────────
 
+  bool _forward = true; // sens d'animation (avancer = glisse vers la gauche)
+
   void _goTo(int step) => setState(() {
+        _forward = step >= _step;
         _step = step;
         _error = null;
       });
@@ -100,6 +103,7 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
       // revenir au récap annule le devis en cours
       _countdown?.cancel();
       setState(() {
+        _forward = false;
         _step = 1;
         _quote = null;
         _pin = '';
@@ -203,6 +207,7 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
         _quote = result;
         _quoteExpiresAt =
             expiresRaw != null ? DateTime.tryParse(expiresRaw)?.toLocal() : null;
+        _forward = true;
         _step = 2;
       });
       _startCountdown();
@@ -224,6 +229,7 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
         _countdown?.cancel();
         setState(() {
           _error = 'Le devis a expiré, recommencez.';
+          _forward = false;
           _step = 1;
           _quote = null;
         });
@@ -334,7 +340,7 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.send_rounded, color: RemitColors.accent, size: 40),
+        icon: const _AnimatedSuccessCheck(),
         title: const Text('Transfert lancé'),
         content: const Text(
           'Validez le paiement sur votre téléphone (mobile money). '
@@ -382,14 +388,40 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
             children: [
               _StepIndicator(current: _step, total: 4),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: switch (_step) {
-                    0 => _buildRecipient(),
-                    1 => _buildAmount(),
-                    2 => _buildReview(),
-                    _ => _buildConfirm(),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 280),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  layoutBuilder: (currentChild, previousChildren) => Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      ...previousChildren,
+                      if (currentChild != null) currentChild,
+                    ],
+                  ),
+                  transitionBuilder: (child, animation) {
+                    final beginX = _forward ? 0.18 : -0.18;
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: Offset(beginX, 0),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    );
                   },
+                  child: SingleChildScrollView(
+                    key: ValueKey(_step),
+                    padding: const EdgeInsets.all(20),
+                    child: switch (_step) {
+                      0 => _buildRecipient(),
+                      1 => _buildAmount(),
+                      2 => _buildReview(),
+                      _ => _buildConfirm(),
+                    },
+                  ),
                 ),
               ),
             ],
@@ -463,8 +495,9 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
   // Étape 2 — Montant héros
   Widget _buildAmount() {
     final amount = _parseAmount();
-    final feeMin = 50.0; // affichage indicatif ; le serveur fait foi
-    final estReceive = amount; // taux ~1:1 ; le devis serveur fera foi
+    final estFee = amount > 0 ? _corridor.estimatedFee(amount) : 0.0;
+    final estReceive = amount > 0 ? _corridor.estimatedReceive(amount) : 0.0;
+    final estTotal = amount + estFee;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -484,7 +517,8 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
           label: 'LE BÉNÉFICIAIRE REÇOIT (estimation)',
           currency: _corridor.receiveCurrency,
           readOnly: true,
-          readOnlyValue: amount > 0 ? CurrencyFormatter.format(estReceive) : '0',
+          readOnlyValue:
+              amount > 0 ? CurrencyFormatter.format(estReceive) : '0',
         ),
         const SizedBox(height: 16),
         Container(
@@ -493,18 +527,22 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
             color: RemitColors.accentSoft,
             borderRadius: RemitStyle.br,
           ),
-          child: Row(
+          child: Column(
             children: [
-              const Icon(Icons.info_outline_rounded,
-                  size: 18, color: RemitColors.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Frais à partir de ${feeMin.toStringAsFixed(0)} ${_corridor.sendCurrency}. '
-                  'Le montant exact sera affiché à l\'étape suivante.',
-                  style: const TextStyle(
-                      fontSize: 12.5, color: RemitColors.textSecondary),
-                ),
+              RemitInfoLine(
+                'Frais estimés',
+                '${CurrencyFormatter.format(estFee)} ${_corridor.sendCurrency}',
+              ),
+              RemitInfoLine(
+                'Total à payer',
+                '${CurrencyFormatter.format(estTotal)} ${_corridor.sendCurrency}',
+                strong: true,
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Estimation — le montant exact sera confirmé à l\'étape suivante.',
+                style:
+                    TextStyle(fontSize: 11.5, color: RemitColors.textSecondary),
               ),
             ],
           ),
@@ -773,6 +811,35 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
 }
 
 // ─── Widgets internes ─────────────────────────────────────────────────────────
+
+/// Pastille de succès animée (apparition avec rebond + check).
+class _AnimatedSuccessCheck extends StatelessWidget {
+  const _AnimatedSuccessCheck();
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.elasticOut,
+      builder: (context, t, _) {
+        return Transform.scale(
+          scale: t.clamp(0.0, 1.2),
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: RemitColors.success.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.check_rounded,
+                color: RemitColors.success, size: 36),
+          ),
+        );
+      },
+    );
+  }
+}
 
 class _StepIndicator extends StatelessWidget {
   final int current;

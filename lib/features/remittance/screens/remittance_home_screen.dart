@@ -87,7 +87,10 @@ class _RemittanceHomeScreenState extends ConsumerState<RemittanceHomeScreen> {
                             ),
                           );
                         }
-                        return _RemitTile(data: items[i - 1]);
+                        return _AnimatedEntry(
+                          index: i - 1,
+                          child: _RemitTile(data: items[i - 1]),
+                        );
                       },
                     );
                   },
@@ -314,6 +317,34 @@ class _RemitTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Apparition en fondu + léger glissement vers le haut, décalée selon l'index
+/// (effet "staggered" sur la liste).
+class _AnimatedEntry extends StatelessWidget {
+  final int index;
+  final Widget child;
+  const _AnimatedEntry({required this.index, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final delay = (index * 60).clamp(0, 400);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 320 + delay),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) {
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, (1 - t) * 16),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }

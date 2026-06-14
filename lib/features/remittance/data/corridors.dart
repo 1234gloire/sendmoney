@@ -31,6 +31,12 @@ class RemitCorridor {
   final List<RemitProvider> recipientProviders;
   final String toggleLabel;
 
+  // Tarification — DOIT rester synchronisé avec public.remittance_corridors.
+  // Sert uniquement à l'estimation affichée (le devis serveur fait foi).
+  final double feePercent;
+  final double feeMin;
+  final double fxRate;
+
   const RemitCorridor({
     required this.sendCountry,
     required this.receiveCountry,
@@ -43,7 +49,21 @@ class RemitCorridor {
     required this.payerProviders,
     required this.recipientProviders,
     required this.toggleLabel,
+    required this.feePercent,
+    required this.feeMin,
+    required this.fxRate,
   });
+
+  /// Frais estimés pour un montant (mêmes règles que le serveur).
+  double estimatedFee(double amount) {
+    final fee = (feeFixed + amount * feePercent);
+    return fee < feeMin ? feeMin : fee;
+  }
+
+  // Pas de frais fixe pour l'instant (aligné sur la base).
+  double get feeFixed => 0;
+
+  double estimatedReceive(double amount) => amount * fxRate;
 }
 
 const corridorSenCog = RemitCorridor(
@@ -58,6 +78,9 @@ const corridorSenCog = RemitCorridor(
   payerProviders: senegalProviders,
   recipientProviders: congoProviders,
   toggleLabel: 'SN → CG',
+  feePercent: 0.045,
+  feeMin: 100,
+  fxRate: 0.99,
 );
 
 const corridorCogSen = RemitCorridor(
@@ -72,6 +95,9 @@ const corridorCogSen = RemitCorridor(
   payerProviders: congoProviders,
   recipientProviders: senegalProviders,
   toggleLabel: 'CG → SN',
+  feePercent: 0.073,
+  feeMin: 100,
+  fxRate: 0.99,
 );
 
 const kCorridors = <RemitCorridor>[corridorSenCog, corridorCogSen];
