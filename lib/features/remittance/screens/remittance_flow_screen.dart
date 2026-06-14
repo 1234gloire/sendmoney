@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/services/biometric_service.dart';
 import '../../../core/services/remittance_service.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../data/corridors.dart';
+import '../data/remittance_auth_store.dart';
 import '../theme/remittance_theme.dart';
 import '../widgets/remittance_widgets.dart';
 
@@ -41,9 +43,33 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
   String? _error;
   String _pin = '';
 
+  // Biométrie
+  BiometricAvailability? _bio;
+  bool _bioPinAvailable = false; // un PIN est mémorisé pour la biométrie
+  bool _bioAttempted = false; // évite de relancer Face ID en boucle
+
   Map<String, dynamic>? _quote;
   Timer? _countdown;
   DateTime? _quoteExpiresAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometric();
+  }
+
+  Future<void> _loadBiometric() async {
+    final userId = SupabaseService.client.auth.currentUser?.id;
+    final bio = await BiometricService.getAvailability();
+    final hasPin = userId != null && await RemittanceAuthStore.hasPin(userId);
+    final enabled =
+        userId != null && await RemittanceAuthStore.isBiometricEnabled(userId);
+    if (!mounted) return;
+    setState(() {
+      _bio = bio;
+      _bioPinAvailable = hasPin && enabled;
+    });
+  }
 
   @override
   void dispose() {
@@ -209,8 +235,29 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
 
   // ─── Étape 4 : confirmer (PIN) + collecte ───────────────────────────────────
 
-  Future<void> _confirm() async {
-    if (_isLoading || _pin.length != 4 || _quote == null) return;
+  /// Tente une confirmation par biométrie : Face ID → PIN mémorisé → envoi.
+  Future<void> _confirmWithBiometric() async {
+    final userId = SupabaseService.client.auth.currentUser?.id;
+    if (userId == null) return;
+    setState(() => _bioAttempted = true);
+
+    final label = _bio?.displayLabel ?? 'Biométrie';
+    final ok = await BiometricService.authenticate(
+      reason: 'Confirmez votre transfert avec $label',
+    );
+    if (!ok || !mounted) return;
+
+    final pin = await RemittanceAuthStore.getPin(userId);
+    if (pin == null || pin.length != 4) {
+      setState(() => _bioPinAvailable = false);
+      return;
+    }
+    await _confirm(pin);
+  }
+
+  /// Confirme l'envoi avec un PIN (saisi ou déverrouillé par biométrie).
+  Future<void> _confirm(String pin) async {
+    if (_isLoading || pin.length != 4 || _quote == null) return;
 
     setState(() {
       _isLoading = true;
@@ -219,7 +266,7 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
 
     final result = await RemittanceService.initiateCollection(
       remittanceId: _quote!['remittance_id'].toString(),
-      transactionPin: _pin,
+      transactionPin: pin,
       payerPhone: _payerPhoneCtrl.text.trim(),
       payerProvider: _payerProvider,
     );
@@ -228,6 +275,9 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
 
     if (result['success'] == true) {
       _countdown?.cancel();
+      // Propose d'activer la biométrie si dispo et pas encore mémorisée.
+      await _maybeOfferBiometric(pin);
+      if (!mounted) return;
       setState(() => _isLoading = false);
       _showSuccessDialog();
       return;
@@ -238,6 +288,45 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
       _pin = '';
       _error = result['error'] as String? ?? 'Échec de l\'initiation';
     });
+  }
+
+  /// Après un envoi réussi par PIN, propose de mémoriser pour la biométrie.
+  Future<void> _maybeOfferBiometric(String pin) async {
+    final userId = SupabaseService.client.auth.currentUser?.id;
+    if (userId == null) return;
+    final bio = _bio;
+    if (bio == null || !bio.isAvailable) return;
+    if (await RemittanceAuthStore.isBiometricEnabled(userId)) return;
+
+    if (!mounted) return;
+    final accept = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.fingerprint_rounded,
+            color: RemitColors.accent, size: 40),
+        title: Text('Activer ${bio.displayLabel} ?'),
+        content: Text(
+          'Confirmez vos prochains envois plus vite avec ${bio.displayLabel}, '
+          'sans saisir votre PIN.',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Plus tard'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Activer'),
+          ),
+        ],
+      ),
+    );
+    if (accept == true) {
+      await RemittanceAuthStore.savePin(userId: userId, pin: pin);
+      await RemittanceAuthStore.setBiometricEnabled(
+          userId: userId, enabled: true);
+    }
   }
 
   void _showSuccessDialog() {
@@ -578,8 +667,18 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
     );
   }
 
-  // Étape 4 — Confirmation PIN
+  // Étape 4 — Confirmation : biométrie en priorité, PIN en repli.
   Widget _buildConfirm() {
+    final bioReady = (_bio?.isAvailable ?? false) && _bioPinAvailable;
+
+    // Si biométrie dispo + PIN mémorisé, on déclenche Face ID automatiquement
+    // une fois (sans boucler), avec repli PIN sous la main.
+    if (bioReady && !_bioAttempted && !_isLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_bioAttempted) _confirmWithBiometric();
+      });
+    }
+
     final pinTheme = PinTheme(
       width: 56,
       height: 60,
@@ -605,19 +704,45 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
             color: RemitColors.accent.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.lock_rounded,
+          child: Icon(bioReady ? Icons.fingerprint_rounded : Icons.lock_rounded,
               color: RemitColors.accent, size: 34),
         ),
         const SizedBox(height: 18),
-        const Text('Entrez votre code PIN',
-            style: TextStyle(
+        Text(bioReady ? 'Confirmez votre transfert' : 'Entrez votre code PIN',
+            style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: RemitColors.textPrimary)),
         const SizedBox(height: 6),
-        const Text('Pour confirmer votre transfert',
-            style: TextStyle(fontSize: 13, color: RemitColors.textSecondary)),
+        Text(
+            bioReady
+                ? 'Utilisez ${_bio?.displayLabel ?? 'la biométrie'} ou votre PIN'
+                : 'Pour confirmer votre transfert',
+            style: const TextStyle(
+                fontSize: 13, color: RemitColors.textSecondary)),
         const SizedBox(height: 28),
+
+        // Bouton biométrie si dispo
+        if (bioReady) ...[
+          RemitButton(
+            label: 'Confirmer avec ${_bio?.displayLabel ?? 'la biométrie'}',
+            icon: Icons.fingerprint_rounded,
+            onPressed: _confirmWithBiometric,
+          ),
+          const SizedBox(height: 16),
+          const Row(
+            children: [
+              Expanded(child: Divider(color: RemitColors.border)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Text('ou', style: TextStyle(color: RemitColors.textSecondary)),
+              ),
+              Expanded(child: Divider(color: RemitColors.border)),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
+
         Pinput(
           length: 4,
           obscureText: true,
@@ -629,8 +754,8 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
             _pin = v;
             _error = null;
           }),
-          onCompleted: (_) {
-            if (!_isLoading && _pin.length == 4) _confirm();
+          onCompleted: (v) {
+            if (!_isLoading && v.length == 4) _confirm(v);
           },
         ),
         if (_error != null) ...[
@@ -640,7 +765,7 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
         const SizedBox(height: 28),
         RemitButton(
           label: 'Confirmer le transfert',
-          onPressed: _pin.length == 4 ? _confirm : null,
+          onPressed: _pin.length == 4 ? () => _confirm(_pin) : null,
         ),
       ],
     );
