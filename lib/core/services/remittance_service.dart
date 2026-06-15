@@ -59,6 +59,52 @@ class RemittanceService {
     }
   }
 
+  /// Liste les bénéficiaires enregistrés de l'utilisateur (récents d'abord).
+  static Future<List<Map<String, dynamic>>> listRecipients() async {
+    try {
+      final rows = await SupabaseService.client
+          .from('remittance_recipients')
+          .select(
+            'id, first_name, last_name, phone, provider, country, last_used_at',
+          )
+          .order('last_used_at', ascending: false, nullsFirst: false)
+          .order('created_at', ascending: false);
+      return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Enregistre/met à jour un bénéficiaire (appelé après un envoi réussi).
+  static Future<void> saveRecipient({
+    required String firstName,
+    String? lastName,
+    required String phone,
+    required String provider,
+    required String country,
+  }) async {
+    try {
+      await SupabaseService.client.rpc('upsert_remittance_recipient', params: {
+        'p_first_name': firstName,
+        'p_last_name': lastName,
+        'p_phone': phone,
+        'p_provider': provider,
+        'p_country': country,
+      });
+    } catch (_) {
+      // Échec silencieux : le carnet est un confort, pas bloquant pour l'envoi.
+    }
+  }
+
+  static Future<void> deleteRecipient(String id) async {
+    try {
+      await SupabaseService.client
+          .from('remittance_recipients')
+          .delete()
+          .eq('id', id);
+    } catch (_) {}
+  }
+
   /// Déclenche la collecte via l'Edge Function (valide le PIN côté serveur).
   /// Renvoie `{success, status, reference, ...}` ou `{success:false, error}`.
   static Future<Map<String, dynamic>> initiateCollection({

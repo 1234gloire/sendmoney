@@ -19,13 +19,11 @@ import '../features/auth/screens/register_screen.dart';
 import '../features/backoffice/screens/backoffice_web_access_screen.dart';
 import '../core/models/transaction_model.dart';
 import '../features/history/screens/report_dispute_screen.dart';
-import '../features/history/screens/history_screen.dart';
 import '../features/notifications/screens/notifications_screen.dart';
 import '../features/kyc/screens/kyc_submission_screen.dart';
 import '../features/merchant/screens/merchant_pay_screen.dart';
 import '../features/merchant/screens/merchant_sales_screen.dart';
 import '../features/merchant/screens/scan_qr_screen.dart';
-import '../features/profile/screens/profile_screen.dart';
 import '../features/remittance/screens/remittance_flow_screen.dart';
 import '../features/remittance/screens/remittance_home_screen.dart';
 import '../features/remittance/screens/remittance_profile_screen.dart';
@@ -35,8 +33,6 @@ import '../features/remittance/screens/remittance_edit_profile_screen.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/transfer/screens/transfer_confirm_screen.dart';
 import '../features/transfer/screens/transfer_screen.dart';
-import '../features/wallet/screens/home_screen.dart';
-import 'app_shell.dart';
 import 'routes.dart';
 
 const List<UserRole> _walletRoles = <UserRole>[
@@ -86,32 +82,16 @@ final appRouter = GoRouter(
         );
       },
     ),
-    ShellRoute(
-      builder: (_, state, child) =>
-          AppShell(location: state.uri.toString(), child: child),
-      routes: [
-        GoRoute(path: AppRoutes.home, builder: (_, __) => const HomeScreen()),
-        GoRoute(
-          path: AppRoutes.history,
-          builder: (_, __) => const HistoryScreen(),
+    // KYC en route autonome (plus de ShellRoute/AppShell domestique).
+    GoRoute(
+      path: AppRoutes.kyc,
+      builder: (_, state) => _RoleGate(
+        allowedRoles: _walletRoles,
+        message: 'La verification KYC est reservee aux comptes operationnels.',
+        child: KycSubmissionScreen(
+          fromOnboarding: state.uri.queryParameters['source'] == 'onboarding',
         ),
-        GoRoute(
-          path: AppRoutes.profile,
-          builder: (_, __) => const ProfileScreen(),
-        ),
-        GoRoute(
-          path: AppRoutes.kyc,
-          builder: (_, state) => _RoleGate(
-            allowedRoles: _walletRoles,
-            message:
-                'La verification KYC est reservee aux comptes operationnels.',
-            child: KycSubmissionScreen(
-              fromOnboarding:
-                  state.uri.queryParameters['source'] == 'onboarding',
-            ),
-          ),
-        ),
-      ],
+      ),
     ),
     GoRoute(
       path: AppRoutes.transfer,
@@ -361,7 +341,7 @@ class _RoleGate extends ConsumerWidget {
         title: 'Acces limite',
         message: message,
         actionLabel: 'Retour accueil',
-        actionRoute: AppRoutes.home,
+        actionRoute: AppRoutes.remittanceHome,
       );
     }
 

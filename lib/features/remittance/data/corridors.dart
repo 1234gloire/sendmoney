@@ -31,11 +31,13 @@ class RemitCorridor {
   final List<RemitProvider> recipientProviders;
   final String toggleLabel;
 
-  // Tarification — DOIT rester synchronisé avec public.remittance_corridors.
-  // Sert uniquement à l'estimation affichée (le devis serveur fait foi).
+  // Tarification + limites — DOIT rester synchronisé avec public.remittance_corridors.
+  // Sert à l'estimation/validation affichée (le devis serveur fait foi).
   final double feePercent;
   final double feeMin;
   final double fxRate;
+  final double minAmount;
+  final double maxAmount;
 
   const RemitCorridor({
     required this.sendCountry,
@@ -52,6 +54,8 @@ class RemitCorridor {
     required this.feePercent,
     required this.feeMin,
     required this.fxRate,
+    required this.minAmount,
+    required this.maxAmount,
   });
 
   /// Frais estimés pour un montant (mêmes règles que le serveur).
@@ -81,6 +85,8 @@ const corridorSenCog = RemitCorridor(
   feePercent: 0.045,
   feeMin: 100,
   fxRate: 0.99,
+  minAmount: 100,
+  maxAmount: 1000000,
 );
 
 const corridorCogSen = RemitCorridor(
@@ -98,6 +104,8 @@ const corridorCogSen = RemitCorridor(
   feePercent: 0.073,
   feeMin: 100,
   fxRate: 0.99,
+  minAmount: 100,
+  maxAmount: 1000000,
 );
 
 const kCorridors = <RemitCorridor>[corridorSenCog, corridorCogSen];

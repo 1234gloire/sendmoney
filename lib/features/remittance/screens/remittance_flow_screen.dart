@@ -56,6 +56,41 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
   void initState() {
     super.initState();
     _loadBiometric();
+    _loadRecipients();
+  }
+
+  List<Map<String, dynamic>> _recipients = [];
+
+  Future<void> _loadRecipients() async {
+    final list = await RemittanceService.listRecipients();
+    if (!mounted) return;
+    setState(() => _recipients = list);
+  }
+
+  /// Pré-remplit l'étape 1 depuis un bénéficiaire enregistré.
+  void _pickRecipient(Map<String, dynamic> r) {
+    final country = (r['country'] as String?) ?? '';
+    // Bascule sur le bon corridor si le bénéficiaire est dans l'autre sens.
+    final corridor = kCorridors.firstWhere(
+      (c) => c.receiveCountry == country,
+      orElse: () => _corridor,
+    );
+    final first = (r['first_name'] as String?) ?? '';
+    final last = (r['last_name'] as String?) ?? '';
+    final provider = (r['provider'] as String?) ?? '';
+    setState(() {
+      _corridor = corridor;
+      _payerProvider = corridor.payerProviders.first.code;
+      _recipientProvider = corridor.recipientProviders
+          .any((p) => p.code == provider)
+          ? provider
+          : corridor.recipientProviders.first.code;
+      _recipientNameCtrl.text = [first, last]
+          .where((e) => e.trim().isNotEmpty)
+          .join(' ');
+      _recipientPhoneCtrl.text = (r['phone'] as String?) ?? '';
+      _error = null;
+    });
   }
 
   Future<void> _loadBiometric() async {
@@ -161,12 +196,15 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
 
   Future<void> _submitAmount() async {
     final amount = _parseAmount();
-    if (amount < 50) {
-      setState(() => _error = 'Minimum 50 ${_corridor.sendCurrency}');
+    final cur = _corridor.sendCurrency;
+    if (amount < _corridor.minAmount) {
+      setState(() => _error =
+          'Minimum ${CurrencyFormatter.format(_corridor.minAmount)} $cur');
       return;
     }
-    if (amount > 1000) {
-      setState(() => _error = 'Maximum 1000 ${_corridor.sendCurrency} (test)');
+    if (amount > _corridor.maxAmount) {
+      setState(() => _error =
+          'Maximum ${CurrencyFormatter.format(_corridor.maxAmount)} $cur');
       return;
     }
     final payerErr = _validatePhone(_payerPhoneCtrl.text, _corridor.sendDialCode);
@@ -281,6 +319,15 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
 
     if (result['success'] == true) {
       _countdown?.cancel();
+      // Enregistre le bénéficiaire dans le carnet (confort, non bloquant).
+      final names = _recipientNameCtrl.text.trim().split(RegExp(r'\s+'));
+      await RemittanceService.saveRecipient(
+        firstName: names.isNotEmpty ? names.first : '',
+        lastName: names.length > 1 ? names.sublist(1).join(' ') : null,
+        phone: _recipientPhoneCtrl.text.trim(),
+        provider: _recipientProvider,
+        country: _corridor.receiveCountry,
+      );
       // Propose d'activer la biométrie si dispo et pas encore mémorisée.
       await _maybeOfferBiometric(pin);
       if (!mounted) return;
@@ -448,6 +495,26 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
           fromLabel: _corridor.sendFlagLabel,
           toLabel: _corridor.receiveFlagLabel,
         ),
+        // Bénéficiaires enregistrés (sélection rapide)
+        if (_recipients.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          const Text('Bénéficiaires récents',
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: RemitColors.textSecondary)),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _recipients.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, i) =>
+                  _RecipientChip(data: _recipients[i], onTap: _pickRecipient),
+            ),
+          ),
+        ],
         const SizedBox(height: 24),
         AppTextField(
           label: 'Nom du bénéficiaire',
@@ -811,6 +878,66 @@ class _RemittanceFlowScreenState extends ConsumerState<RemittanceFlowScreen> {
 }
 
 // ─── Widgets internes ─────────────────────────────────────────────────────────
+
+/// Pastille d'un bénéficiaire enregistré (sélection rapide à l'étape 1).
+class _RecipientChip extends StatelessWidget {
+  final Map<String, dynamic> data;
+  final ValueChanged<Map<String, dynamic>> onTap;
+  const _RecipientChip({required this.data, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final first = (data['first_name'] as String?) ?? '';
+    final last = (data['last_name'] as String?) ?? '';
+    final name = [first, last].where((e) => e.trim().isNotEmpty).join(' ');
+    final initials = (first.isNotEmpty ? first[0] : '?').toUpperCase();
+    final country = (data['country'] as String?) ?? '';
+    final flag = country == 'COG' ? '🇨🇬' : (country == 'SEN' ? '🇸🇳' : '');
+
+    return GestureDetector(
+      onTap: () => onTap(data),
+      child: SizedBox(
+        width: 76,
+        child: Column(
+          children: [
+            Stack(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: RemitColors.accent.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(initials,
+                      style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: RemitColors.accent)),
+                ),
+                if (flag.isNotEmpty)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Text(flag, style: const TextStyle(fontSize: 16)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              name.isEmpty ? 'Bénéficiaire' : name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontSize: 12, color: RemitColors.textPrimary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Pastille de succès animée (apparition avec rebond + check).
 class _AnimatedSuccessCheck extends StatelessWidget {
