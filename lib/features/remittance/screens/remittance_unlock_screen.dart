@@ -118,78 +118,108 @@ class _RemittanceUnlockScreenState
       backgroundColor: RemitColors.background,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             children: [
-              const Spacer(),
-              Container(
-                width: 84,
-                height: 84,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [RemitColors.gradientStart, RemitColors.gradientEnd],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              // Bloc principal centré verticalement
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 84,
+                        height: 84,
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              RemitColors.gradientStart,
+                              RemitColors.gradientEnd
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.lock_rounded,
+                            color: Colors.white, size: 38),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        firstName.isEmpty
+                            ? 'Bon retour 👋'
+                            : 'Bon retour $firstName 👋',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: RemitColors.textPrimary),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text('Entrez votre code PIN pour continuer',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              fontSize: 13,
+                              color: RemitColors.textSecondary)),
+                      const SizedBox(height: 36),
+                      Pinput(
+                        controller: _pinCtrl,
+                        length: 4,
+                        obscureText: true,
+                        defaultPinTheme: pinTheme,
+                        focusedPinTheme: pinTheme.copyDecorationWith(
+                          border:
+                              Border.all(color: RemitColors.accent, width: 2),
+                        ),
+                        onChanged: (_) {
+                          if (_error != null) setState(() => _error = null);
+                        },
+                        onCompleted: _verify,
+                      ),
+                      // Zone d'état (hauteur réservée pour éviter les sauts)
+                      SizedBox(
+                        height: 40,
+                        child: Center(
+                          child: _loading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: RemitColors.accent),
+                                )
+                              : (_error != null
+                                  ? Text(_error!,
+                                      style: const TextStyle(
+                                          color: RemitColors.error,
+                                          fontSize: 13))
+                                  : const SizedBox.shrink()),
+                        ),
+                      ),
+                      if (_bioReady)
+                        TextButton.icon(
+                          onPressed: _tryBiometric,
+                          icon: const Icon(Icons.fingerprint_rounded,
+                              color: RemitColors.accent),
+                          label: Text(
+                            'Utiliser ${_bio?.displayLabel ?? 'la biométrie'}',
+                            style: const TextStyle(
+                                color: RemitColors.accent,
+                                fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                    ],
                   ),
-                  shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.lock_rounded,
-                    color: Colors.white, size: 38),
               ),
-              const SizedBox(height: 24),
-              Text(
-                firstName.isEmpty ? 'Bon retour 👋' : 'Bon retour $firstName 👋',
-                style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: RemitColors.textPrimary),
-              ),
-              const SizedBox(height: 6),
-              const Text('Entrez votre code PIN pour continuer',
-                  style:
-                      TextStyle(fontSize: 13, color: RemitColors.textSecondary)),
-              const SizedBox(height: 36),
-              Pinput(
-                controller: _pinCtrl,
-                length: 4,
-                obscureText: true,
-                defaultPinTheme: pinTheme,
-                focusedPinTheme: pinTheme.copyDecorationWith(
-                  border: Border.all(color: RemitColors.accent, width: 2),
+              // Déconnexion ancrée en bas
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TextButton(
+                  onPressed: _logout,
+                  child: const Text('Se déconnecter',
+                      style: TextStyle(color: RemitColors.textSecondary)),
                 ),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                onCompleted: _verify,
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 18),
-                Text(_error!,
-                    style: const TextStyle(
-                        color: RemitColors.error, fontSize: 13)),
-              ],
-              if (_bioReady) ...[
-                const SizedBox(height: 28),
-                TextButton.icon(
-                  onPressed: _tryBiometric,
-                  icon: const Icon(Icons.fingerprint_rounded,
-                      color: RemitColors.accent),
-                  label: Text(
-                    'Utiliser ${_bio?.displayLabel ?? 'la biométrie'}',
-                    style: const TextStyle(
-                        color: RemitColors.accent,
-                        fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-              const Spacer(),
-              if (_loading)
-                const CircularProgressIndicator(color: RemitColors.accent),
-              const Spacer(),
-              TextButton(
-                onPressed: _logout,
-                child: const Text('Se déconnecter',
-                    style: TextStyle(color: RemitColors.textSecondary)),
               ),
             ],
           ),
