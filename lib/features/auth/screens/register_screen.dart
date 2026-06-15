@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -140,20 +141,34 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       activeColor: AppColors.primary,
                     ),
                     Expanded(
-                      child: GestureDetector(
-                        onTap: () => setState(() => _acceptedTerms = !_acceptedTerms),
-                        child: const Padding(
-                          padding: EdgeInsets.only(top: 12),
-                          child: Text.rich(
-                            TextSpan(
-                              text: "J'accepte les ",
-                              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                              children: [
-                                TextSpan(text: "Conditions Générales d'Utilisation", style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
-                                TextSpan(text: ' et la '),
-                                TextSpan(text: 'Politique de confidentialité', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
-                              ],
-                            ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text.rich(
+                          TextSpan(
+                            text: "J'accepte les ",
+                            style: const TextStyle(
+                                fontSize: 13, color: AppColors.textSecondary),
+                            children: [
+                              TextSpan(
+                                text: "Conditions Générales d'Utilisation",
+                                style: const TextStyle(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap =
+                                      () => context.push(AppRoutes.legalTerms),
+                              ),
+                              const TextSpan(text: ' et la '),
+                              TextSpan(
+                                text: 'Politique de confidentialité',
+                                style: const TextStyle(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap = () =>
+                                      context.push(AppRoutes.legalPrivacy),
+                              ),
+                            ],
                           ),
                         ),
                       ),

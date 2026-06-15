@@ -128,7 +128,22 @@ class RemittanceProfileScreen extends ConsumerWidget {
             _SettingTile(
               icon: Icons.help_outline_rounded,
               title: 'Aide & contact',
-              onTap: () => _soon(context),
+              onTap: () => context.push(AppRoutes.remittanceHelp),
+            ),
+            _SettingTile(
+              icon: Icons.description_outlined,
+              title: 'Conditions d\'utilisation',
+              onTap: () => context.push(AppRoutes.legalTerms),
+            ),
+            _SettingTile(
+              icon: Icons.privacy_tip_outlined,
+              title: 'Politique de confidentialité',
+              onTap: () => context.push(AppRoutes.legalPrivacy),
+            ),
+            _SettingTile(
+              icon: Icons.info_outline_rounded,
+              title: 'Mentions légales',
+              onTap: () => context.push(AppRoutes.legalMentions),
             ),
             _SettingTile(
               icon: Icons.delete_outline_rounded,
@@ -164,15 +179,6 @@ class RemittanceProfileScreen extends ConsumerWidget {
     }
     return (parts.first.characters.first + parts[1].characters.first)
         .toUpperCase();
-  }
-
-  void _soon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Bientôt disponible'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   Future<void> _resetPassword(

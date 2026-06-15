@@ -30,6 +30,8 @@ import '../features/remittance/screens/remittance_profile_screen.dart';
 import '../features/remittance/screens/remittance_security_screen.dart';
 import '../features/remittance/screens/remittance_unlock_screen.dart';
 import '../features/remittance/screens/remittance_edit_profile_screen.dart';
+import '../features/remittance/screens/remittance_help_screen.dart';
+import '../features/remittance/screens/remittance_legal_screen.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/transfer/screens/transfer_confirm_screen.dart';
 import '../features/transfer/screens/transfer_screen.dart';
@@ -167,6 +169,22 @@ final appRouter = GoRouter(
         message: 'Accès réservé aux comptes opérationnels.',
         child: RemittanceEditProfileScreen(),
       ),
+    ),
+    GoRoute(
+      path: AppRoutes.remittanceHelp,
+      builder: (_, __) => const RemittanceHelpScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.legalTerms,
+      builder: (_, __) => const RemittanceLegalScreen(doc: LegalDoc.terms),
+    ),
+    GoRoute(
+      path: AppRoutes.legalPrivacy,
+      builder: (_, __) => const RemittanceLegalScreen(doc: LegalDoc.privacy),
+    ),
+    GoRoute(
+      path: AppRoutes.legalMentions,
+      builder: (_, __) => const RemittanceLegalScreen(doc: LegalDoc.legal),
     ),
     GoRoute(
       path: AppRoutes.cashIn,

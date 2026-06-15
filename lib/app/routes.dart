@@ -19,6 +19,10 @@ class AppRoutes {
   static const remittanceSecurity = '/remittance-security';
   static const remittanceUnlock = '/remittance-unlock';
   static const remittanceEditProfile = '/remittance-edit-profile';
+  static const remittanceHelp = '/remittance-help';
+  static const legalTerms = '/legal/terms';
+  static const legalPrivacy = '/legal/privacy';
+  static const legalMentions = '/legal/mentions';
   static const cashIn = '/cash-in';
   static const agentCashInScan = '/agent-cash-in-scan';
   static const cashOut = '/cash-out';
