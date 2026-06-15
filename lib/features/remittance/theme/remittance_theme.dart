@@ -19,6 +19,7 @@ class RemitColors {
 
   static const Color textPrimary = Color(0xFF14173A);
   static const Color textSecondary = Color(0xFF6E7191);
+  static const Color textHint = Color(0xFFA0A3BD);
   static const Color textOnAccent = Color(0xFFFFFFFF);
 
   static const Color border = Color(0xFFE3E5F0);

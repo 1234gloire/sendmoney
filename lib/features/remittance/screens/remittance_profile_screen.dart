@@ -32,48 +32,67 @@ class RemittanceProfileScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            // Carte identité
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [RemitColors.gradientStart, RemitColors.gradientEnd],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+            // Carte identité (cliquable → édition)
+            GestureDetector(
+              onTap: () => context.push(AppRoutes.remittanceEditProfile),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      RemitColors.gradientStart,
+                      RemitColors.gradientEnd
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: RemitStyle.brLg,
                 ),
-                borderRadius: RemitStyle.brLg,
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: Colors.white.withValues(alpha: 0.2),
-                    child: Text(
-                      initials,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: Colors.white.withValues(alpha: 0.2),
+                      child: Text(
+                        initials,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(fullName,
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 2),
-                        Text(phone,
-                            style: const TextStyle(
-                                color: Colors.white70, fontSize: 13)),
-                      ],
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(fullName,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          Text(phone,
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 13)),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: const [
+                              Text('Modifier mon profil',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600)),
+                              SizedBox(width: 4),
+                              Icon(Icons.arrow_forward_rounded,
+                                  color: Colors.white, size: 14),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 24),
@@ -89,6 +108,11 @@ class RemittanceProfileScreen extends ConsumerWidget {
               icon: Icons.lock_outline_rounded,
               title: 'Modifier mon code PIN',
               onTap: () => context.push(AppRoutes.createPin),
+            ),
+            _SettingTile(
+              icon: Icons.key_outlined,
+              title: 'Réinitialiser le mot de passe',
+              onTap: () => _resetPassword(context, ref, user?.email),
             ),
 
             const SizedBox(height: 16),
@@ -106,6 +130,12 @@ class RemittanceProfileScreen extends ConsumerWidget {
               title: 'Aide & contact',
               onTap: () => _soon(context),
             ),
+            _SettingTile(
+              icon: Icons.delete_outline_rounded,
+              title: 'Supprimer mon compte',
+              danger: true,
+              onTap: () => _confirmDeleteAccount(context, ref),
+            ),
 
             const SizedBox(height: 28),
             RemitButton(
@@ -113,6 +143,12 @@ class RemittanceProfileScreen extends ConsumerWidget {
               isOutlined: true,
               icon: Icons.logout_rounded,
               onPressed: () => _confirmLogout(context, ref),
+            ),
+            const SizedBox(height: 12),
+            const Center(
+              child: Text('SendMoney · v1.0',
+                  style:
+                      TextStyle(fontSize: 12, color: RemitColors.textHint)),
             ),
           ],
         ),
@@ -137,6 +173,85 @@ class RemittanceProfileScreen extends ConsumerWidget {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  Future<void> _resetPassword(
+      BuildContext context, WidgetRef ref, String? email) async {
+    if (email == null || email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Aucun email associé au compte'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Réinitialiser le mot de passe ?'),
+        content: Text('Un email de réinitialisation sera envoyé à $email.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Envoyer'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final error = await ref.read(authProvider.notifier).sendPasswordReset(email);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'Email de réinitialisation envoyé'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteAccount(
+      BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded,
+            color: RemitColors.error, size: 36),
+        title: const Text('Supprimer mon compte ?'),
+        content: const Text(
+          'Cette action désactive votre compte. Vos transferts en cours seront '
+          'traités, mais vous ne pourrez plus vous connecter. Action irréversible.',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Supprimer',
+                style: TextStyle(color: RemitColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final error =
+        await ref.read(authProvider.notifier).requestAccountDeletion(null);
+    if (!context.mounted) return;
+    if (error == null) {
+      await ref.read(authProvider.notifier).logout();
+      if (context.mounted) context.go(AppRoutes.login);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error), behavior: SnackBarBehavior.floating),
+      );
+    }
   }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
@@ -188,17 +303,20 @@ class _SettingTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? subtitle;
+  final bool danger;
   final VoidCallback onTap;
 
   const _SettingTile({
     required this.icon,
     required this.title,
     this.subtitle,
+    this.danger = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final accent = danger ? RemitColors.error : RemitColors.accent;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
@@ -212,16 +330,16 @@ class _SettingTile extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: RemitColors.accent.withValues(alpha: 0.1),
+            color: accent.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: RemitColors.accent, size: 20),
+          child: Icon(icon, color: accent, size: 20),
         ),
         title: Text(title,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
-                color: RemitColors.textPrimary)),
+                color: danger ? RemitColors.error : RemitColors.textPrimary)),
         subtitle: subtitle != null
             ? Text(subtitle!,
                 style: const TextStyle(
