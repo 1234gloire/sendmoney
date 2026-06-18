@@ -49,7 +49,7 @@ class RemittanceHelpScreen extends StatelessWidget {
 
   Future<void> _openWhatsApp() async {
     final uri = Uri.parse(
-      'https://wa.me/$_supportWhatsApp?text=${Uri.encodeComponent('Bonjour, j\'ai besoin d\'aide avec SendMoney.')}',
+      'https://wa.me/$_supportWhatsApp?text=${Uri.encodeComponent('Bonjour, j\'ai besoin d\'aide avec DiakMoney.')}',
     );
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
@@ -58,7 +58,7 @@ class RemittanceHelpScreen extends StatelessWidget {
     final uri = Uri(
       scheme: 'mailto',
       path: _supportEmail,
-      query: 'subject=${Uri.encodeComponent('Support SendMoney')}',
+      query: 'subject=${Uri.encodeComponent('Support DiakMoney')}',
     );
     await launchUrl(uri);
   }

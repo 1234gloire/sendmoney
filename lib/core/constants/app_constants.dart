@@ -1,5 +1,5 @@
 class AppConstants {
-  static const String appName = 'SendMoney';
+  static const String appName = 'DiakMoney';
   static const String currency = 'XAF';
   static const String currencySymbol = 'FCFA';
   static const String backofficeWebUrl = String.fromEnvironment(

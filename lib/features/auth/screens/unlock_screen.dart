@@ -128,7 +128,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     });
 
     final success = await BiometricService.authenticate(
-      reason: 'Déverrouillez SendMoney avec $_biometricLabel',
+      reason: 'Déverrouillez DiakMoney avec $_biometricLabel',
     );
 
     if (!mounted) return;

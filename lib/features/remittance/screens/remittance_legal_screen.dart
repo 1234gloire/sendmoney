@@ -97,7 +97,7 @@ class RemittanceLegalScreen extends StatelessWidget {
 const _termsSections = <(String, String)>[
   (
     '1. Objet',
-    'SendMoney est un service de transfert d\'argent international permettant '
+    'DiakMoney est un service de transfert d\'argent international permettant '
         'd\'envoyer des fonds entre le Sénégal et le Congo-Brazzaville via les '
         'opérateurs de mobile money partenaires. En utilisant l\'application, '
         'vous acceptez les présentes conditions.',
@@ -164,7 +164,7 @@ const _privacySections = <(String, String)>[
 const _legalSections = <(String, String)>[
   (
     'Éditeur',
-    'SendMoney — [Raison sociale à compléter]. [Adresse à compléter]. '
+    'DiakMoney — [Raison sociale à compléter]. [Adresse à compléter]. '
         '[Numéro d\'immatriculation / RCCM à compléter].',
   ),
   (

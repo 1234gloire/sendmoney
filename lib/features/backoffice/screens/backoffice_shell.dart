@@ -82,7 +82,7 @@ class _Sidebar extends ConsumerWidget {
                 ),
                 const SizedBox(width: 10),
                 const Text(
-                  'SendMoney',
+                  'DiakMoney',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,

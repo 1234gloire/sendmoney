@@ -597,7 +597,7 @@ class _BiometricUnlockCardState extends ConsumerState<_BiometricUnlockCard> {
 
     if (enabled) {
       final authenticated = await BiometricService.authenticate(
-        reason: 'Activez le déverrouillage biométrique pour SendMoney',
+        reason: 'Activez le déverrouillage biométrique pour DiakMoney',
       );
       if (!authenticated || !mounted) return;
     }
@@ -1480,7 +1480,7 @@ class _AboutSheetState extends State<_AboutSheet> {
           ),
           const SizedBox(height: 16),
           const Text(
-            'SendMoney',
+            'DiakMoney',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -1526,7 +1526,7 @@ CONDITIONS GÉNÉRALES D'UTILISATION
 [Placeholder — à remplacer par le texte officiel]
 
 1. Objet
-Les présentes conditions régissent l'utilisation de l'application SendMoney, service de paiement mobile disponible en République du Congo.
+Les présentes conditions régissent l'utilisation de l'application DiakMoney, service de paiement mobile disponible en République du Congo.
 
 2. Accès au service
 L'accès au service est réservé aux personnes physiques majeures ayant effectué les vérifications d'identité requises (KYC).
@@ -1538,7 +1538,7 @@ L'utilisateur est responsable de la confidentialité de son PIN et de ses identi
 Toute transaction confirmée est définitive. En cas d'erreur, contactez notre support dans les 24 heures.
 
 5. Suspension
-SendMoney se réserve le droit de suspendre tout compte en cas d'activité suspecte ou de non-respect des présentes CGU.
+DiakMoney se réserve le droit de suspendre tout compte en cas d'activité suspecte ou de non-respect des présentes CGU.
 
 6. Modification
 Les présentes CGU peuvent être modifiées à tout moment. Les utilisateurs en seront informés par notification.
@@ -1558,7 +1558,7 @@ Nous collectons les informations suivantes : nom et prénom, numéro de téléph
 Ces données sont utilisées pour : l'identification et la vérification des utilisateurs, le traitement des transactions, la prévention de la fraude et le respect des obligations légales.
 
 3. Conservation
-Vos données sont conservées pendant la durée de votre relation contractuelle avec SendMoney, puis 5 ans conformément aux obligations légales applicables.
+Vos données sont conservées pendant la durée de votre relation contractuelle avec DiakMoney, puis 5 ans conformément aux obligations légales applicables.
 
 4. Partage
 Vos données ne sont pas vendues à des tiers. Elles peuvent être partagées avec les autorités compétentes sur demande légale.
@@ -1596,7 +1596,7 @@ Agrément
 [Numéro d'agrément BEAC / autorité compétente — À compléter]
 
 Propriété intellectuelle
-L'ensemble du contenu de l'application (logo, design, code) est la propriété exclusive de SendMoney. Toute reproduction est interdite sans autorisation écrite.
+L'ensemble du contenu de l'application (logo, design, code) est la propriété exclusive de DiakMoney. Toute reproduction est interdite sans autorisation écrite.
 ''';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

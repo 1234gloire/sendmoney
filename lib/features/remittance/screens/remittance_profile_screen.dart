@@ -161,7 +161,7 @@ class RemittanceProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             const Center(
-              child: Text('SendMoney · v1.0',
+              child: Text('DiakMoney · v1.0',
                   style:
                       TextStyle(fontSize: 12, color: RemitColors.textHint)),
             ),

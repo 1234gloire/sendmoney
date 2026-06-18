@@ -86,7 +86,7 @@ class _CreatePinScreenState extends ConsumerState<CreatePinScreen> {
       if (enabled) {
         final authenticated = await BiometricService.authenticate(
           reason:
-              'Activez le déverrouillage ${availability.displayLabel} pour SendMoney',
+              'Activez le déverrouillage ${availability.displayLabel} pour DiakMoney',
         );
         if (authenticated) {
           await StorageService.saveBiometricUnlockPreference(
@@ -266,7 +266,7 @@ class _BiometricPromptSheet extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Ouvrez SendMoney plus vite sans saisir votre PIN à chaque fois.',
+            'Ouvrez DiakMoney plus vite sans saisir votre PIN à chaque fois.',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 13,

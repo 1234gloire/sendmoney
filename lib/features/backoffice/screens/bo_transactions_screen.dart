@@ -285,7 +285,7 @@ class _BoTransactionsScreenState extends ConsumerState<BoTransactionsScreen> {
 
       await Share.shareXFiles(
         [XFile(file.path, mimeType: 'text/csv')],
-        subject: 'Export transactions SendMoney',
+        subject: 'Export transactions DiakMoney',
       );
     } catch (e) {
       if (!ctx.mounted) return;

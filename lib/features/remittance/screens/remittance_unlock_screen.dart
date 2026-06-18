@@ -63,7 +63,7 @@ class _RemittanceUnlockScreenState
     setState(() => _bioAttempted = true);
 
     final ok = await BiometricService.authenticate(
-      reason: 'Déverrouillez SendMoney avec ${_bio?.displayLabel ?? 'la biométrie'}',
+      reason: 'Déverrouillez DiakMoney avec ${_bio?.displayLabel ?? 'la biométrie'}',
     );
     if (!ok || !mounted) return;
 

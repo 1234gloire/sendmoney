@@ -64,23 +64,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               children: [
                 const SizedBox(height: 40),
                 Center(
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          AppColors.walletGradientStart,
-                          AppColors.walletGradientEnd,
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Icon(
-                      Icons.account_balance_wallet_rounded,
-                      size: 38,
-                      color: Colors.white,
-                    ),
+                  child: Image.asset(
+                    'assets/images/diakmoney_logo.png',
+                    width: 200,
+                    fit: BoxFit.contain,
                   ),
                 ),
                 const SizedBox(height: 32),

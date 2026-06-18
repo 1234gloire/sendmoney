@@ -10,6 +10,7 @@ import '../../../core/models/user_model.dart';
 import '../../../core/services/kyc_storage_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../remittance/theme/remittance_theme.dart';
 import '../providers/kyc_provider.dart';
 
 class KycSubmissionScreen extends ConsumerStatefulWidget {
@@ -50,7 +51,7 @@ class _KycSubmissionScreenState extends ConsumerState<KycSubmissionScreen> {
         .length;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: RemitColors.background,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -331,8 +332,7 @@ class _TierHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tierLabel = _kycTierLabel(user?.kycTier);
-    final canSubmit = user?.kycTier != KycTier.tier3;
+    final isVerified = user?.kycTier == KycTier.tier3;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -340,28 +340,35 @@ class _TierHero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.walletGradientStart, AppColors.walletGradientEnd],
+          colors: [RemitColors.gradientStart, RemitColors.gradientEnd],
         ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            tierLabel,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-            ),
+          Row(
+            children: [
+              const Icon(Icons.verified_user_rounded,
+                  color: Colors.white, size: 24),
+              const SizedBox(width: 10),
+              Text(
+                isVerified ? 'Identité vérifiée' : 'Vérification d\'identité',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
-            canSubmit
-                ? fromOnboarding
-                      ? 'Ajoutez votre premiere piece maintenant pour lancer la verification du compte. Une fois le document soumis, vous pourrez entrer dans l application pendant la revue admin.'
-                      : 'Televersez vos pieces pour debloquer des limites plus elevees. La revue se fait ensuite dans le backoffice.'
-                : 'Votre compte est deja au niveau KYC le plus eleve.',
+            isVerified
+                ? 'Votre identité est vérifiée. Vous pouvez envoyer de l\'argent en toute sérénité.'
+                : fromOnboarding
+                    ? 'Pour envoyer de l\'argent à l\'international, la loi exige de vérifier votre identité. Ajoutez une pièce d\'identité officielle pour activer votre compte.'
+                    : 'La vérification de votre identité est obligatoire pour effectuer des transferts internationaux. Ajoutez une pièce d\'identité officielle.',
             style: const TextStyle(
               color: Colors.white70,
               fontSize: 13,
@@ -373,19 +380,20 @@ class _TierHero extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _HeroTag(
-                icon: Icons.pending_outlined,
-                label:
-                    '$pendingCount document${pendingCount > 1 ? 's' : ''} en attente',
-              ),
+              if (pendingCount > 0)
+                _HeroTag(
+                  icon: Icons.hourglass_top_rounded,
+                  label:
+                      '$pendingCount document${pendingCount > 1 ? 's' : ''} en cours de vérification',
+                ),
               const _HeroTag(
-                icon: Icons.verified_user_outlined,
-                label: 'Revue admin requise',
+                icon: Icons.lock_outline_rounded,
+                label: 'Données sécurisées',
               ),
-              if (fromOnboarding)
+              if (fromOnboarding && !isVerified)
                 const _HeroTag(
-                  icon: Icons.checklist_rounded,
-                  label: 'Document obligatoire',
+                  icon: Icons.gpp_good_outlined,
+                  label: 'Obligatoire pour envoyer',
                 ),
             ],
           ),
@@ -523,17 +531,17 @@ class _SubmissionCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.05),
+                  color: RemitColors.accent.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.12),
+                    color: RemitColors.accent.withValues(alpha: 0.12),
                   ),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       _fileIcon(selectedFileName!),
-                      color: AppColors.primary,
+                      color: RemitColors.accent,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -743,7 +751,7 @@ class _DocumentTile extends StatelessWidget {
                 const Icon(
                   Icons.attach_file_rounded,
                   size: 14,
-                  color: AppColors.primary,
+                  color: RemitColors.accent,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -754,7 +762,7 @@ class _DocumentTile extends StatelessWidget {
                     ),
                     style: const TextStyle(
                       fontSize: 12,
-                      color: AppColors.primary,
+                      color: RemitColors.accent,
                       decoration: TextDecoration.underline,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -763,7 +771,7 @@ class _DocumentTile extends StatelessWidget {
                 const Icon(
                   Icons.copy_rounded,
                   size: 14,
-                  color: AppColors.primary,
+                  color: RemitColors.accent,
                 ),
               ],
             ),
@@ -871,20 +879,6 @@ class _StatusPill extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-String _kycTierLabel(KycTier? tier) {
-  switch (tier) {
-    case KycTier.tier2:
-      return 'KYC Tier 2';
-    case KycTier.tier3:
-      return 'KYC Tier 3';
-    case KycTier.tier1:
-      return 'KYC Tier 1';
-    case KycTier.tier0:
-    default:
-      return 'KYC non verifie';
   }
 }
 
@@ -1009,7 +1003,7 @@ class _PickerSourceSheet extends StatelessWidget {
             const SizedBox(height: 16),
             _SourceTile(
               icon: Icons.camera_alt_rounded,
-              color: AppColors.primary,
+              color: RemitColors.accent,
               title: 'Prendre une photo',
               subtitle: 'Caméra frontale ou arrière',
               onTap: () => Navigator.pop(context, _PickerSource.camera),

@@ -46,6 +46,15 @@ dev_dependencies:
   flutter_lints: ^5.0.0
   build_runner: ^2.4.9
   riverpod_generator: ^2.4.0
+  flutter_launcher_icons: ^0.14.1
+
+# Icône de l'app (DiakMoney) — génère les tailles iOS/Android.
+flutter_launcher_icons:
+  image_path: "assets/images/diakmoney_logo_fondBleu.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#14173A"
 
 flutter:
   uses-material-design: true
