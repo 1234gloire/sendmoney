@@ -50,11 +50,11 @@ dev_dependencies:
 
 # Icône de l'app (DiakMoney) — génère les tailles iOS/Android.
 flutter_launcher_icons:
-  image_path: "assets/images/diakmoney_logo_fondBleu.png"
+  image_path: "assets/images/diakmoney_icon_white.png"
   android: true
   ios: true
   remove_alpha_ios: true
-  background_color_ios: "#14173A"
+  background_color_ios: "#FFFFFF"
 
 flutter:
   uses-material-design: true
