@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Écran de lancement DiakMoney : fond blanc + logo centré -->
+<!-- Écran de lancement natif aligné avec le splash Flutter. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#F0F4FF" />
+        </shape>
+    </item>
     <item>
         <bitmap
             android:gravity="center"

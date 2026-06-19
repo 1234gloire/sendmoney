@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:pinput/pinput.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/services/biometric_service.dart';
+import '../../../core/services/storage_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../providers/auth_provider.dart';
 
@@ -66,11 +68,51 @@ class _UnlockSetupScreenState extends ConsumerState<UnlockSetupScreen> {
       return;
     }
 
+    await _maybeEnableBiometric(user.id);
+    if (!mounted) return;
+
     context.go(
       defaultRouteForResolvedAuth(
         user,
         requiresKycSubmission: authState.requiresKycSubmission,
       ),
+    );
+  }
+
+  Future<void> _maybeEnableBiometric(String userId) async {
+    final availability = await BiometricService.getAvailability();
+    if (!mounted || !availability.isAvailable) return;
+
+    final enabled = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Activer ${availability.displayLabel} ?'),
+        content: Text(
+          'Vous pourrez ouvrir DiakMoney avec ${availability.displayLabel} au lieu de saisir votre PIN.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Plus tard'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Activer'),
+          ),
+        ],
+      ),
+    );
+    if (enabled != true || !mounted) return;
+
+    final authenticated = await BiometricService.authenticate(
+      reason:
+          'Activez le déverrouillage ${availability.displayLabel} pour DiakMoney',
+    );
+    if (!authenticated) return;
+
+    await StorageService.saveBiometricUnlockPreference(
+      userId: userId,
+      enabled: true,
     );
   }
 

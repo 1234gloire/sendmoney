@@ -91,7 +91,7 @@ class _RemittanceUnlockScreenState
     });
   }
 
-  Future<void> _logout() async {
+  Future<void> _switchAccount() async {
     await ref.read(authProvider.notifier).logout();
     if (mounted) context.go(AppRoutes.login);
   }
@@ -212,12 +212,12 @@ class _RemittanceUnlockScreenState
                   ),
                 ),
               ),
-              // Déconnexion ancrée en bas
+              // Changement de compte ancré en bas
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: TextButton(
-                  onPressed: _logout,
-                  child: const Text('Se déconnecter',
+                  onPressed: _switchAccount,
+                  child: const Text('Changer de compte',
                       style: TextStyle(color: RemitColors.textSecondary)),
                 ),
               ),

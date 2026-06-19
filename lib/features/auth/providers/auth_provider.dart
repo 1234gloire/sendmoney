@@ -109,18 +109,48 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// Restore la session Supabase au démarrage de l'app
   Future<bool> restoreSession() async {
-    final session = SupabaseService.client.auth.currentSession;
-    if (session == null) return false;
-    // Session expirée → déconnexion forcée
-    if (session.isExpired) {
-      await logout();
-      return false;
+    var session = SupabaseService.client.auth.currentSession;
+
+    // supabase_flutter restaure la session de façon ASYNCHRONE après init et
+    // émet AuthChangeEvent.initialSession quand c'est prêt. Si currentSession
+    // est encore null, on attend cet événement (avec timeout de sécurité).
+    if (session == null) {
+      try {
+        final initial = await SupabaseService.client.auth.onAuthStateChange
+            .firstWhere((s) =>
+                s.event == AuthChangeEvent.initialSession ||
+                s.event == AuthChangeEvent.signedIn)
+            .timeout(const Duration(seconds: 3));
+        session = initial.session;
+      } catch (_) {
+        session = SupabaseService.client.auth.currentSession;
+      }
     }
+    if (session == null) return false;
+
+    // Session expirée : tenter un rafraîchissement avant d'abandonner.
+    // (Le refresh token reste valide bien plus longtemps que l'access token.)
+    if (session.isExpired) {
+      try {
+        final res = await SupabaseService.client.auth.refreshSession();
+        session = res.session;
+      } catch (_) {
+        await logout();
+        return false;
+      }
+      if (session == null) {
+        await logout();
+        return false;
+      }
+    }
+
     try {
       await _hydrateAuthenticatedState(session.user.id);
       return true;
     } catch (_) {
-      return false;
+      // Erreur réseau lors de l'hydratation : on garde la session (ne pas
+      // forcer le re-login) et on laisse l'app continuer.
+      return true;
     }
   }
 

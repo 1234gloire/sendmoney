@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/services/storage_service.dart';
 import '../../../app/routes.dart';
 import '../providers/auth_provider.dart';
 
@@ -36,8 +37,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final authState = ref.read(authProvider);
     final user = authState.user;
 
-    // Pivot remittance : plus de verrouillage PIN wallet au login.
-    // La confirmation d'envoi se fait par biométrie/PIN au moment du transfert.
+    if (user != null && isWalletRole(user.role)) {
+      if (!authState.hasPinConfigured) {
+        context.go(AppRoutes.createPin);
+        return;
+      }
+
+      final hasTrustedLock = await StorageService.hasTrustedDeviceLock(user.id);
+      if (!mounted) return;
+
+      if (!hasTrustedLock) {
+        context.go(AppRoutes.unlockSetup);
+        return;
+      }
+    }
+
     if (!mounted) return;
     context.go(
       defaultRouteForResolvedAuth(
@@ -66,7 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Center(
                   child: Image.asset(
                     'assets/images/diakmoney_logo.png',
-                    width: 200,
+                    width: 240,
                     fit: BoxFit.contain,
                   ),
                 ),

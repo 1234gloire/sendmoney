@@ -807,9 +807,8 @@ class _MenuCard extends ConsumerWidget {
             title: '',
             items: [
               _MenuItem(
-                icon: Icons.logout_rounded,
-                label: 'Se déconnecter',
-                color: AppColors.error,
+                icon: Icons.lock_outline_rounded,
+                label: 'Verrouiller l’application',
                 onTap: () => _confirmLogout(context, ref),
               ),
               _MenuItem(
@@ -1214,10 +1213,12 @@ void _confirmLogout(BuildContext context, WidgetRef ref) {
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text(
-        'Déconnexion',
+        'Verrouiller l’application',
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
-      content: const Text('Voulez-vous vraiment vous déconnecter ?'),
+      content: const Text(
+        'Votre session restera active. Vous utiliserez ensuite votre PIN, Face ID ou votre empreinte pour revenir.',
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
@@ -1226,11 +1227,9 @@ void _confirmLogout(BuildContext context, WidgetRef ref) {
         FilledButton(
           onPressed: () async {
             Navigator.pop(ctx);
-            await ref.read(authProvider.notifier).logout();
-            if (context.mounted) context.go(AppRoutes.login);
+            if (context.mounted) context.go(AppRoutes.unlock);
           },
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-          child: const Text('Déconnecter'),
+          child: const Text('Verrouiller'),
         ),
       ],
     ),

@@ -154,9 +154,9 @@ class RemittanceProfileScreen extends ConsumerWidget {
 
             const SizedBox(height: 28),
             RemitButton(
-              label: 'Se déconnecter',
+              label: 'Verrouiller l’application',
               isOutlined: true,
-              icon: Icons.logout_rounded,
+              icon: Icons.lock_outline_rounded,
               onPressed: () => _confirmLogout(context, ref),
             ),
             const SizedBox(height: 12),
@@ -264,8 +264,10 @@ class RemittanceProfileScreen extends ConsumerWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Se déconnecter ?'),
-        content: const Text('Vous devrez vous reconnecter pour envoyer.'),
+        title: const Text('Verrouiller l’application ?'),
+        content: const Text(
+          'Votre session restera active. Vous utiliserez ensuite votre PIN, Face ID ou votre empreinte pour revenir.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -273,15 +275,13 @@ class RemittanceProfileScreen extends ConsumerWidget {
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Déconnexion',
-                style: TextStyle(color: RemitColors.error)),
+            child: const Text('Verrouiller'),
           ),
         ],
       ),
     );
     if (ok != true) return;
-    await ref.read(authProvider.notifier).logout();
-    if (context.mounted) context.go(AppRoutes.login);
+    if (context.mounted) context.go(AppRoutes.unlock);
   }
 }
 
