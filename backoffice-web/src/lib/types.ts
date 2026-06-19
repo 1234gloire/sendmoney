@@ -38,6 +38,46 @@ export interface DashboardStats {
   };
 }
 
+export interface RemittanceDashboardStats {
+  today?: {
+    count?: number;
+    collected?: number;
+    fees?: number;
+  };
+  last_7d?: {
+    count?: number;
+    collected?: number;
+    fees?: number;
+  };
+  last_30d?: {
+    count?: number;
+    collected?: number;
+    fees?: number;
+  };
+  status?: {
+    completed?: number;
+    failed?: number;
+    refund_pending?: number;
+    refunded?: number;
+    in_progress?: number;
+    by_status?: Record<string, number>;
+  };
+  alerts?: {
+    stale_collecting?: number;
+    stale_disbursing?: number;
+    refund_pending?: number;
+  };
+  corridors?: Array<{
+    send_country: string;
+    receive_country: string;
+    send_currency: string;
+    receive_currency: string;
+    count: number;
+    collected: number;
+    fees: number;
+  }>;
+}
+
 export interface PagedResponse<T> {
   data: T[];
   total: number;
@@ -128,6 +168,52 @@ export interface TransactionEntry {
   sender_phone?: string | null;
   receiver_name?: string | null;
   receiver_phone?: string | null;
+}
+
+export interface RemittanceEntry {
+  id: string;
+  reference: string;
+  status: string;
+  send_country: string;
+  receive_country: string;
+  send_currency: string;
+  send_amount: number;
+  fee_amount: number;
+  total_charged: number;
+  receive_currency: string;
+  receive_amount: number;
+  fx_rate: number;
+  recipient_phone?: string | null;
+  recipient_first_name?: string | null;
+  recipient_last_name?: string | null;
+  recipient_provider?: string | null;
+  failure_code?: string | null;
+  failure_message?: string | null;
+  pawapay_deposit_id?: string | null;
+  pawapay_remittance_id?: string | null;
+  created_at: string;
+  completed_at?: string | null;
+  sender_name?: string | null;
+  sender_phone?: string | null;
+  support_case_id?: string | null;
+  support_case_status?: string | null;
+  support_case_priority?: string | null;
+  support_case_reason?: string | null;
+}
+
+export interface RemittanceEvent {
+  id: string;
+  remittance_id: string;
+  from_status?: string | null;
+  to_status: string;
+  source: string;
+  detail?: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export interface RemittanceActionItem extends RemittanceEntry {
+  action_reason: string;
+  action_age_minutes: number;
 }
 
 export interface AgentEntry {

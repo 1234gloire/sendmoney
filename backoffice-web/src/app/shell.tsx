@@ -1,4 +1,4 @@
-import { Bell, LayoutDashboard, ReceiptText, ShieldAlert, Store, Users, Wallet, BadgeCheck, ScrollText, LogOut } from "lucide-react";
+import { Bell, LayoutDashboard, ReceiptText, ShieldAlert, Store, Users, Wallet, BadgeCheck, ScrollText, LogOut, Send, ListChecks } from "lucide-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAuth } from "../features/auth/auth-context";
@@ -15,6 +15,8 @@ const navItems: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: <LayoutDashboard className="size-4" />, roles: ["admin"] },
   { to: "/users", label: "Utilisateurs", icon: <Users className="size-4" />, roles: ["admin", "support"] },
   { to: "/transactions", label: "Transactions", icon: <ReceiptText className="size-4" />, roles: ["admin", "support"] },
+  { to: "/remittances", label: "Transferts internationaux", icon: <Send className="size-4" />, roles: ["admin", "support"] },
+  { to: "/remittances/action-required", label: "À traiter", icon: <ListChecks className="size-4" />, roles: ["admin", "support"] },
   { to: "/agents", label: "Agents", icon: <Wallet className="size-4" />, roles: ["admin"] },
   { to: "/merchants", label: "Marchands", icon: <Store className="size-4" />, roles: ["admin"] },
   { to: "/kyc", label: "KYC / Documents", icon: <BadgeCheck className="size-4" />, roles: ["admin"] },
@@ -26,7 +28,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const { profile, role, signOut } = useAuth();
 
-  const pageTitle = navItems.find((item) => location.pathname.startsWith(item.to))?.label ?? "Backoffice";
+  const pageTitle =
+    [...navItems]
+      .sort((a, b) => b.to.length - a.to.length)
+      .find((item) => location.pathname.startsWith(item.to))?.label ?? "Backoffice";
 
   return (
     <div className="min-h-screen bg-ink text-white">

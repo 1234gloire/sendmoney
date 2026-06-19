@@ -25,6 +25,16 @@ const TransactionsPage = lazyPage(() =>
     default: module.TransactionsPage,
   })),
 );
+const RemittancesPage = lazyPage(() =>
+  import("../features/remittances/remittances-page").then((module) => ({
+    default: module.RemittancesPage,
+  })),
+);
+const RemittanceActionPage = lazyPage(() =>
+  import("../features/remittances/remittance-action-page").then((module) => ({
+    default: module.RemittanceActionPage,
+  })),
+);
 const AgentsPage = lazyPage(() =>
   import("../features/agents/agents-page").then((module) => ({
     default: module.AgentsPage,
@@ -84,6 +94,8 @@ export function App() {
         <Route path="users" element={<UsersPage />} />
         <Route path="users/:userId" element={<UserDetailPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
+        <Route path="remittances" element={<RemittancesPage />} />
+        <Route path="remittances/action-required" element={<RemittanceActionPage />} />
         <Route
           path="agents"
           element={
