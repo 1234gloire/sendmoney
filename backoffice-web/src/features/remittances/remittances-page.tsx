@@ -116,6 +116,22 @@ function eventDetailSummary(event: RemittanceEvent): string {
         .join(" · ");
     }
 
+    if (values.action === "update_case") {
+      const caseStatus = String(values.case_status ?? "");
+      const label =
+        caseStatus === "resolved"
+          ? "Dossier clôturé (résolu)"
+          : caseStatus === "investigating"
+            ? "Dossier en investigation"
+            : "Dossier rouvert";
+      return [
+        label,
+        values.resolution_note ? `note: ${String(values.resolution_note)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+
     const note = values.note;
     return typeof note === "string" && note.trim().length > 0
       ? note
@@ -284,6 +300,7 @@ export function RemittanceDetailModal(props: {
   const [caseReason, setCaseReason] = useState("operator_followup");
   const [casePriority, setCasePriority] = useState("normal");
   const [caseDescription, setCaseDescription] = useState("");
+  const [resolutionNote, setResolutionNote] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const eventsQuery = useQuery({
     queryKey: ["remittance-events", item?.id],
@@ -338,9 +355,35 @@ export function RemittanceDetailModal(props: {
     },
     onError: (error) => setActionError(parseError(error)),
   });
+  const caseStatusMutation = useMutation({
+    mutationFn: (payload: {
+      caseId: string;
+      status: "investigating" | "resolved";
+      resolutionNote: string;
+    }) =>
+      callRpc("support_update_remittance_case", {
+        p_case_id: payload.caseId,
+        p_status: payload.status,
+        ...(payload.resolutionNote.trim()
+          ? { p_resolution_note: payload.resolutionNote.trim() }
+          : {}),
+      }),
+    onSuccess: async () => {
+      setResolutionNote("");
+      setActionError(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["remittance-events", item?.id] }),
+        queryClient.invalidateQueries({ queryKey: ["remittances"] }),
+        queryClient.invalidateQueries({ queryKey: ["remittance-action-items"] }),
+      ]);
+    },
+    onError: (error) => setActionError(parseError(error)),
+  });
 
   const canSubmitNote = Boolean(item?.id) && note.trim().length >= 3;
   const hasSupportCase = Boolean(item?.support_case_id);
+  const caseStatus = item?.support_case_status ?? null;
+  const isResolved = caseStatus === "resolved";
 
   return (
     <Modal
@@ -486,6 +529,69 @@ export function RemittanceDetailModal(props: {
                       : "Ouvrir un dossier"}
                 </button>
               </div>
+
+              {hasSupportCase && (
+                <div className="space-y-3 border-t border-stroke pt-3">
+                  <p className="text-sm font-medium text-slate-300">
+                    Cycle de vie du dossier
+                  </p>
+                  {isResolved ? (
+                    <p className="text-sm text-slate-400">
+                      Dossier clôturé. Rouvrez-le en mettant à jour le dossier
+                      ci-dessus si nécessaire.
+                    </p>
+                  ) : (
+                    <>
+                      <textarea
+                        className="field min-h-20 w-full resize-y"
+                        value={resolutionNote}
+                        onChange={(event) => setResolutionNote(event.target.value)}
+                        placeholder="Note de résolution (obligatoire pour clôturer)."
+                      />
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {caseStatus !== "investigating" && (
+                          <button
+                            className="button-secondary"
+                            disabled={
+                              !item?.support_case_id || caseStatusMutation.isPending
+                            }
+                            onClick={() => {
+                              if (!item?.support_case_id) return;
+                              caseStatusMutation.mutate({
+                                caseId: item.support_case_id,
+                                status: "investigating",
+                                resolutionNote: "",
+                              });
+                            }}
+                          >
+                            Marquer en investigation
+                          </button>
+                        )}
+                        <button
+                          className="button-primary"
+                          disabled={
+                            !item?.support_case_id ||
+                            caseStatusMutation.isPending ||
+                            resolutionNote.trim().length < 3
+                          }
+                          onClick={() => {
+                            if (!item?.support_case_id) return;
+                            caseStatusMutation.mutate({
+                              caseId: item.support_case_id,
+                              status: "resolved",
+                              resolutionNote,
+                            });
+                          }}
+                        >
+                          {caseStatusMutation.isPending
+                            ? "Traitement..."
+                            : "Clôturer (résolu)"}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </DetailCard>
 

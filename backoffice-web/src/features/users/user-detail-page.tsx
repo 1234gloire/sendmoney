@@ -1,13 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Briefcase, Coins, ShieldAlert, Snowflake, Store, UserRound, Wallet } from "lucide-react";
+import { ArrowLeft, Briefcase, Coins, Send, ShieldAlert, Snowflake, Store, UserRound, Wallet } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth/auth-context";
 import { queryClient } from "../../lib/query-client";
 import { callRpc } from "../../lib/rpc";
-import type { UserDetailResponse } from "../../lib/types";
+import type { RemittanceEntry, UserDetailResponse } from "../../lib/types";
 import { formatDateTime, formatMoney, parseError } from "../../lib/utils";
 import { ActionError, Badge, DataCell, DataRow, DataTable, DetailCard, DetailGrid, DetailItem, EmptyState, Modal, Panel, QueryState, StatCard, TableShell } from "../../components/ui";
+import {
+  RemittanceDetailModal,
+  remittanceRecipientName,
+  remittanceStatusLabel,
+  remittanceStatusTone,
+} from "../remittances/remittances-page";
 
 type UserActionDialog =
   | { type: "freeze" }
@@ -22,6 +28,7 @@ export function UserDetailPage() {
   const { role } = useAuth();
   const [actionError, setActionError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<UserActionDialog>(null);
+  const [selectedRemittance, setSelectedRemittance] = useState<RemittanceEntry | null>(null);
 
   const query = useQuery({
     queryKey: ["user-detail", userId],
@@ -119,6 +126,7 @@ export function UserDetailPage() {
   const profile = data?.profile;
   const wallet = data?.wallet;
   const transactions = data?.transactions ?? [];
+  const remittances = data?.remittances ?? [];
   const agent = data?.agent;
   const merchant = data?.merchant;
   const isAdmin = role === "admin";
@@ -392,6 +400,68 @@ export function UserDetailPage() {
                   </TableShell>
                 )}
               </Panel>
+
+              <Panel
+                title="Transferts internationaux"
+                subtitle="20 derniers transferts envoyés par ce compte (remittances)."
+              >
+                {remittances.length === 0 ? (
+                  <EmptyState
+                    title="Aucun transfert international"
+                    message="Ce compte n’a pas encore envoyé de transfert transfrontalier."
+                  />
+                ) : (
+                  <TableShell>
+                    <DataTable
+                      headers={[
+                        "Référence",
+                        "Statut",
+                        "Corridor",
+                        "Montant",
+                        "Bénéficiaire",
+                        "Date",
+                        "Détail",
+                      ]}
+                    >
+                      {remittances.map((item) => (
+                        <DataRow key={item.id}>
+                          <DataCell>
+                            <div className="font-semibold text-white">
+                              {item.reference || "—"}
+                            </div>
+                            <div className="mt-1 text-xs text-slate-500">{item.id}</div>
+                          </DataCell>
+                          <DataCell>
+                            <Badge tone={remittanceStatusTone(item.status)}>
+                              {remittanceStatusLabel(item.status)}
+                            </Badge>
+                          </DataCell>
+                          <DataCell>
+                            {item.send_country} → {item.receive_country}
+                          </DataCell>
+                          <DataCell>
+                            {formatMoney(item.total_charged ?? 0)} {item.send_currency}
+                            <div className="mt-1 text-xs text-slate-500">
+                              Reçu {formatMoney(item.receive_amount ?? 0)}{" "}
+                              {item.receive_currency}
+                            </div>
+                          </DataCell>
+                          <DataCell>{remittanceRecipientName(item)}</DataCell>
+                          <DataCell>{formatDateTime(item.created_at)}</DataCell>
+                          <DataCell className="w-28">
+                            <button
+                              className="button-secondary w-full"
+                              onClick={() => setSelectedRemittance(item)}
+                            >
+                              Ouvrir
+                            </button>
+                          </DataCell>
+                        </DataRow>
+                      ))}
+                    </DataTable>
+                  </TableShell>
+                )}
+              </Panel>
             </div>
 
             <div className="space-y-6">
@@ -464,6 +534,13 @@ export function UserDetailPage() {
                   >
                     <Wallet className="size-4" />
                     Voir toutes les transactions
+                  </Link>
+                  <Link
+                    to="/remittances"
+                    className="button-secondary w-full justify-start gap-2"
+                  >
+                    <Send className="size-4" />
+                    Ouvrir les transferts internationaux
                   </Link>
                   {agent && (
                     <Link
@@ -551,6 +628,11 @@ export function UserDetailPage() {
         onConfirm={async (amount, reason) => {
           await balanceMutation.mutateAsync({ amount, reason });
         }}
+      />
+
+      <RemittanceDetailModal
+        item={selectedRemittance}
+        onClose={() => setSelectedRemittance(null)}
       />
     </div>
   );

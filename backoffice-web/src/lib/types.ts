@@ -150,6 +150,7 @@ export interface UserDetailResponse {
   profile: UserDetailProfile;
   wallet?: UserDetailWallet | null;
   transactions: TransactionEntry[];
+  remittances: RemittanceEntry[];
   agent?: UserDetailAgent | null;
   merchant?: UserDetailMerchant | null;
 }
