@@ -5,11 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../core/models/user_model.dart';
 import '../features/agent/screens/agent_commission_screen.dart';
 import '../features/agent/screens/cash_in_screen.dart';
-import '../features/agent/screens/agent_cashin_scan_screen.dart';
-import '../features/agent/screens/agent_cashout_scan_screen.dart';
 import '../features/agent/screens/cash_out_screen.dart';
 import '../features/auth/providers/auth_provider.dart';
 import '../features/auth/screens/create_pin_screen.dart';
+import '../features/auth/screens/complete_profile_screen.dart';
 import '../features/auth/screens/login_screen.dart';
 import '../features/auth/screens/otp_screen.dart';
 import '../features/auth/screens/unlock_screen.dart';
@@ -23,8 +22,8 @@ import '../features/notifications/screens/notifications_screen.dart';
 import '../features/kyc/screens/kyc_submission_screen.dart';
 import '../features/merchant/screens/merchant_pay_screen.dart';
 import '../features/merchant/screens/merchant_sales_screen.dart';
-import '../features/merchant/screens/scan_qr_screen.dart';
 import '../features/remittance/screens/remittance_flow_screen.dart';
+import '../features/remittance/screens/remittance_history_screen.dart';
 import '../features/remittance/screens/remittance_home_screen.dart';
 import '../features/remittance/screens/remittance_profile_screen.dart';
 import '../features/remittance/screens/remittance_security_screen.dart';
@@ -84,6 +83,10 @@ final appRouter = GoRouter(
         );
       },
     ),
+    GoRoute(
+      path: AppRoutes.completeProfile,
+      builder: (_, __) => const CompleteProfileScreen(),
+    ),
     // KYC en route autonome (plus de ShellRoute/AppShell domestique).
     GoRoute(
       path: AppRoutes.kyc,
@@ -131,6 +134,14 @@ final appRouter = GoRouter(
         allowedRoles: _walletRoles,
         message: 'Accès réservé aux comptes opérationnels.',
         child: RemittanceHomeScreen(),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.remittanceHistory,
+      builder: (_, __) => const _RoleGate(
+        allowedRoles: _walletRoles,
+        message: 'Accès réservé aux comptes opérationnels.',
+        child: RemittanceHistoryScreen(),
       ),
     ),
     GoRoute(
@@ -195,35 +206,11 @@ final appRouter = GoRouter(
       ),
     ),
     GoRoute(
-      path: AppRoutes.agentCashInScan,
-      builder: (_, __) => const _RoleGate(
-        allowedRoles: <UserRole>[UserRole.agent],
-        message: 'Le scan QR client pour depot est reserve aux agents.',
-        child: AgentCashInScanScreen(),
-      ),
-    ),
-    GoRoute(
       path: AppRoutes.cashOut,
       builder: (_, __) => const _RoleGate(
         allowedRoles: <UserRole>[UserRole.client],
         message: 'Le retrait QR est reserve aux clients.',
         child: CashOutScreen(),
-      ),
-    ),
-    GoRoute(
-      path: AppRoutes.agentCashOutScan,
-      builder: (_, __) => const _RoleGate(
-        allowedRoles: <UserRole>[UserRole.agent],
-        message: 'Le scan de retrait QR est reserve aux agents.',
-        child: AgentCashOutScanScreen(),
-      ),
-    ),
-    GoRoute(
-      path: AppRoutes.scanQr,
-      builder: (_, __) => const _RoleGate(
-        allowedRoles: _walletRoles,
-        message: 'Le scan QR est reserve aux comptes operationnels.',
-        child: ScanQrScreen(),
       ),
     ),
     GoRoute(
@@ -260,7 +247,8 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: AppRoutes.backofficeDashboard,
-      builder: (_, __) => const BackofficeWebAccessScreen(webPath: '/dashboard'),
+      builder: (_, __) =>
+          const BackofficeWebAccessScreen(webPath: '/dashboard'),
     ),
     GoRoute(
       path: AppRoutes.backofficeUsers,
@@ -304,10 +292,12 @@ final appRouter = GoRouter(
       builder: (_, state) {
         final extra = state.extra as Map<String, dynamic>? ?? {};
         return ReportDisputeScreen(
-          transactionId:        extra['transactionId'] as String? ?? '',
-          transactionType:      extra['transactionType'] as TransactionType? ??
+          transactionId: extra['transactionId'] as String? ?? '',
+          transactionType:
+              extra['transactionType'] as TransactionType? ??
               TransactionType.transfer,
-          transactionAmount:    (extra['transactionAmount'] as num?)?.toDouble() ?? 0,
+          transactionAmount:
+              (extra['transactionAmount'] as num?)?.toDouble() ?? 0,
           transactionReference: extra['transactionReference'] as String?,
         );
       },

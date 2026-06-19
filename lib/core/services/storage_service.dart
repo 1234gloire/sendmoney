@@ -96,8 +96,35 @@ class StorageService {
     return value == 'true';
   }
 
+  static Future<void> saveHiddenRemittanceId({
+    required String userId,
+    required String remittanceId,
+  }) async {
+    final ids = await getHiddenRemittanceIds(userId);
+    ids.add(remittanceId);
+    await _storage.write(
+      key: _hiddenRemittancesKey(userId),
+      value: ids.join(','),
+    );
+  }
+
+  static Future<Set<String>> getHiddenRemittanceIds(String userId) async {
+    final value = await _storage.read(key: _hiddenRemittancesKey(userId));
+    if (value == null || value.trim().isEmpty) return <String>{};
+
+    return value
+        .split(',')
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+  }
+
   static String _biometricKey(String userId) {
     return '${AppConstants.keyBiometricUnlockEnabled}_$userId';
+  }
+
+  static String _hiddenRemittancesKey(String userId) {
+    return 'hidden_remittances_$userId';
   }
 
   static Future<void> clearAll() async {

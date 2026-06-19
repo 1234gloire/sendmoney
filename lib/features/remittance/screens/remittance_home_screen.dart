@@ -26,11 +26,11 @@ class _RemittanceHomeScreenState extends ConsumerState<RemittanceHomeScreen> {
   @override
   void initState() {
     super.initState();
-    _future = RemittanceService.listMyRemittances();
+    _future = RemittanceService.listMyRemittances(limit: 5);
   }
 
   Future<void> _refresh() async {
-    final future = RemittanceService.listMyRemittances();
+    final future = RemittanceService.listMyRemittances(limit: 5);
     setState(() {
       _future = future;
     });
@@ -62,7 +62,8 @@ class _RemittanceHomeScreenState extends ConsumerState<RemittanceHomeScreen> {
                           padding: EdgeInsets.only(top: 60),
                           child: Center(
                             child: CircularProgressIndicator(
-                                color: RemitColors.accent),
+                              color: RemitColors.accent,
+                            ),
                           ),
                         ),
                       );
@@ -76,20 +77,43 @@ class _RemittanceHomeScreenState extends ConsumerState<RemittanceHomeScreen> {
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, i) {
                         if (i == 0) {
-                          return const Padding(
-                            padding: EdgeInsets.only(bottom: 4),
-                            child: Text(
-                              'Transferts récents',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: RemitColors.textPrimary),
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Transferts récents',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: RemitColors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () =>
+                                      context.push(AppRoutes.remittanceHistory),
+                                  icon: const Icon(
+                                    Icons.history_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Historique'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: RemitColors.accent,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                              ],
                             ),
                           );
                         }
                         return _AnimatedEntry(
                           index: i - 1,
-                          child: _RemitTile(data: items[i - 1]),
+                          child: _RemitTile(
+                            data: items[i - 1],
+                            onHidden: _refresh,
+                          ),
                         );
                       },
                     );
@@ -103,10 +127,13 @@ class _RemittanceHomeScreenState extends ConsumerState<RemittanceHomeScreen> {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: RemitColors.accent,
         foregroundColor: Colors.white,
-        onPressed: () => context.push(AppRoutes.remittance).then((_) => _refresh()),
+        onPressed: () =>
+            context.push(AppRoutes.remittance).then((_) => _refresh()),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Nouvel envoi',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+        label: const Text(
+          'Nouvel envoi',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }
@@ -137,11 +164,14 @@ class _RemittanceHomeScreenState extends ConsumerState<RemittanceHomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      firstName.isEmpty ? 'Bonjour 👋' : 'Bonjour $firstName 👋',
+                      firstName.isEmpty
+                          ? 'Bonjour 👋'
+                          : 'Bonjour $firstName 👋',
                       style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800),
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     const Text(
@@ -153,8 +183,10 @@ class _RemittanceHomeScreenState extends ConsumerState<RemittanceHomeScreen> {
               ),
               IconButton(
                 onPressed: () => context.push(AppRoutes.remittanceProfile),
-                icon: const Icon(Icons.person_outline_rounded,
-                    color: Colors.white),
+                icon: const Icon(
+                  Icons.person_outline_rounded,
+                  color: Colors.white,
+                ),
               ),
             ],
           ),
@@ -177,29 +209,40 @@ class _RemittanceHomeScreenState extends ConsumerState<RemittanceHomeScreen> {
                       color: RemitColors.accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.send_rounded,
-                        color: RemitColors.accent),
+                    child: const Icon(
+                      Icons.send_rounded,
+                      color: RemitColors.accent,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   const Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Nouvel envoi',
-                            style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: RemitColors.textPrimary)),
+                        Text(
+                          'Nouvel envoi',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: RemitColors.textPrimary,
+                          ),
+                        ),
                         SizedBox(height: 2),
-                        Text('Sénégal ⇄ Congo',
-                            style: TextStyle(
-                                fontSize: 13,
-                                color: RemitColors.textSecondary)),
+                        Text(
+                          'Sénégal ⇄ Congo',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: RemitColors.textSecondary,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.arrow_forward_ios_rounded,
-                      size: 16, color: RemitColors.textSecondary),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: RemitColors.textSecondary,
+                  ),
                 ],
               ),
             ),
@@ -226,15 +269,21 @@ class _EmptyState extends StatelessWidget {
               color: RemitColors.accentSoft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.public_rounded,
-                size: 38, color: RemitColors.accent),
+            child: const Icon(
+              Icons.public_rounded,
+              size: 38,
+              color: RemitColors.accent,
+            ),
           ),
           const SizedBox(height: 18),
-          const Text('Aucun transfert pour l\'instant',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: RemitColors.textPrimary)),
+          const Text(
+            'Aucun transfert pour l\'instant',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: RemitColors.textPrimary,
+            ),
+          ),
           const SizedBox(height: 6),
           const Text(
             'Appuyez sur « Nouvel envoi » pour\nenvoyer de l\'argent à un proche.',
@@ -250,7 +299,9 @@ class _EmptyState extends StatelessWidget {
 /// Carte d'un transfert dans la liste.
 class _RemitTile extends StatelessWidget {
   final Map<String, dynamic> data;
-  const _RemitTile({required this.data});
+  final Future<void> Function() onHidden;
+
+  const _RemitTile({required this.data, required this.onHidden});
 
   @override
   Widget build(BuildContext context) {
@@ -264,60 +315,137 @@ class _RemitTile extends StatelessWidget {
     final phone = (data['recipient_phone'] as String?) ?? '';
     final s = RemitStatusUi.of(status);
 
-    return GestureDetector(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => RemittanceDetailScreen(data: data),
-        ),
-      ),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.all(14),
+    return Dismissible(
+      key: ValueKey(data['id'] as String? ?? data.hashCode),
+      direction: DismissDirection.startToEnd,
+      confirmDismiss: (_) => _confirmHide(context),
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 22),
         decoration: BoxDecoration(
-          color: RemitColors.surface,
+          color: RemitColors.accent,
           borderRadius: RemitStyle.br,
-          border: Border.all(color: RemitColors.border),
         ),
-        child: Row(
+        child: const Row(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: s.color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(s.icon, color: s.color, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name.isEmpty ? phone : name,
-                    style: const TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                        color: RemitColors.textPrimary),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(s.label,
-                      style: TextStyle(fontSize: 12.5, color: s.color)),
-                ],
-              ),
-            ),
+            Icon(Icons.visibility_off_outlined, color: Colors.white),
+            SizedBox(width: 10),
             Text(
-              '${CurrencyFormatter.format(recvAmount)} $recvCur',
-              style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w800,
-                  color: RemitColors.textPrimary),
+              'Masquer',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ],
         ),
       ),
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => RemittanceDetailScreen(data: data)),
+        ),
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: RemitColors.surface,
+            borderRadius: RemitStyle.br,
+            border: Border.all(color: RemitColors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: s.color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(s.icon, color: s.color, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isEmpty ? phone : name,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: RemitColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      s.label,
+                      style: TextStyle(fontSize: 12.5, color: s.color),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '${CurrencyFormatter.format(recvAmount)} $recvCur',
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: RemitColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
+  }
+
+  Future<bool> _confirmHide(BuildContext context) async {
+    final id = data['id'] as String?;
+    if (id == null || id.isEmpty) return false;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Masquer ce transfert ?'),
+        content: const Text(
+          'Il sera retiré de vos transferts récents. Le transfert reste conservé pour votre historique légal et le support.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Masquer'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return false;
+
+    final hidden = await RemittanceService.hideRemittance(id);
+    if (!context.mounted) return false;
+
+    if (!hidden) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Impossible de masquer ce transfert'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return false;
+    }
+
+    await onHidden();
+    if (!context.mounted) return true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Transfert masqué de la liste'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    return true;
   }
 }
 

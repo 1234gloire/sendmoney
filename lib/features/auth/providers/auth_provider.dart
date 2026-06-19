@@ -1,9 +1,22 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/models/user_model.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/security_utils.dart';
+
+/// Identifiants OAuth Google (projet Google Cloud "DiakMoney").
+class GoogleAuthConfig {
+  static const webClientId =
+      '258866377549-2bio70v18hfh374ru41kj1hjallfhbu3.apps.googleusercontent.com';
+  static const iosClientId =
+      '258866377549-kp9o95asiedd2lsm27e2b2c94aqie3kr.apps.googleusercontent.com';
+}
 
 enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
 
@@ -181,6 +194,153 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(
         status: AuthStatus.error,
         error: 'Erreur de connexion',
+      );
+      return false;
+    }
+  }
+
+  /// Connexion / inscription via Google (google_sign_in v7 + signInWithIdToken).
+  /// Retourne true en cas de succès, false si annulé ou erreur (état mis à jour).
+  Future<bool> signInWithGoogle() async {
+    state = state.copyWith(status: AuthStatus.loading, error: null);
+    try {
+      final signIn = GoogleSignIn.instance;
+      await signIn.initialize(
+        serverClientId: GoogleAuthConfig.webClientId,
+        clientId: GoogleAuthConfig.iosClientId,
+      );
+
+      // Tente une session légère, sinon déclenche le flux interactif.
+      GoogleSignInAccount? account =
+          await signIn.attemptLightweightAuthentication();
+      account ??= await signIn.authenticate(scopeHint: ['email', 'profile']);
+
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        state = state.copyWith(
+          status: AuthStatus.error,
+          error: 'Connexion Google : jeton manquant',
+        );
+        return false;
+      }
+
+      // L'access token n'est pas requis pour signInWithIdToken côté Supabase,
+      // mais on le récupère s'il est disponible.
+      final authz = await account.authorizationClient
+          .authorizationForScopes(['email', 'profile']);
+
+      final response = await SupabaseService.client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: authz?.accessToken,
+      );
+
+      if (response.user == null) {
+        state = state.copyWith(
+          status: AuthStatus.error,
+          error: 'Connexion Google échouée',
+        );
+        return false;
+      }
+
+      // Crée le profil s'il n'existe pas encore (1ère connexion Google).
+      // Le téléphone reste vide : il sera demandé ensuite (requis remittance).
+      await _ensureProfileExists(
+        userId: response.user!.id,
+        fullName: account.displayName ?? response.user!.email ?? 'Utilisateur',
+      );
+
+      await _hydrateAuthenticatedState(response.user!.id);
+      return true;
+    } on GoogleSignInException catch (e) {
+      // Annulation utilisateur = pas une erreur à afficher.
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        state = state.copyWith(status: AuthStatus.unauthenticated, error: null);
+        return false;
+      }
+      state = state.copyWith(
+        status: AuthStatus.error,
+        error: 'Connexion Google indisponible',
+      );
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        status: AuthStatus.error,
+        error: 'Erreur lors de la connexion Google',
+      );
+      return false;
+    }
+  }
+
+  /// Connexion / inscription via Sign in with Apple (iOS natif).
+  /// Apple ne fournit le nom qu'à la 1ère connexion -> on le capture ici.
+  Future<bool> signInWithApple() async {
+    state = state.copyWith(status: AuthStatus.loading, error: null);
+    try {
+      final rawNonce = SupabaseService.client.auth.generateRawNonce();
+      final hashedNonce =
+          sha256.convert(utf8.encode(rawNonce)).toString();
+
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: hashedNonce,
+      );
+
+      final idToken = credential.identityToken;
+      if (idToken == null) {
+        state = state.copyWith(
+          status: AuthStatus.error,
+          error: 'Connexion Apple : jeton manquant',
+        );
+        return false;
+      }
+
+      final response = await SupabaseService.client.auth.signInWithIdToken(
+        provider: OAuthProvider.apple,
+        idToken: idToken,
+        nonce: rawNonce,
+      );
+
+      if (response.user == null) {
+        state = state.copyWith(
+          status: AuthStatus.error,
+          error: 'Connexion Apple échouée',
+        );
+        return false;
+      }
+
+      // Nom fourni uniquement à la 1ère connexion (sinon null).
+      final fullName = [credential.givenName, credential.familyName]
+          .where((e) => e != null && e.trim().isNotEmpty)
+          .join(' ')
+          .trim();
+      await _ensureProfileExists(
+        userId: response.user!.id,
+        fullName: fullName.isNotEmpty
+            ? fullName
+            : (response.user!.email ?? 'Utilisateur'),
+      );
+
+      await _hydrateAuthenticatedState(response.user!.id);
+      return true;
+    } on SignInWithAppleAuthorizationException catch (e) {
+      // Annulation utilisateur = pas une erreur à afficher.
+      if (e.code == AuthorizationErrorCode.canceled) {
+        state = state.copyWith(status: AuthStatus.unauthenticated, error: null);
+        return false;
+      }
+      state = state.copyWith(
+        status: AuthStatus.error,
+        error: 'Connexion Apple indisponible',
+      );
+      return false;
+    } catch (_) {
+      state = state.copyWith(
+        status: AuthStatus.error,
+        error: 'Erreur lors de la connexion Apple',
       );
       return false;
     }
@@ -476,6 +636,28 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final idx = msg.indexOf(': ');
       return idx >= 0 ? msg.substring(idx + 2) : msg;
     }
+  }
+
+  /// Crée une ligne profile si elle n'existe pas (cas connexion Google initiale).
+  Future<void> _ensureProfileExists({
+    required String userId,
+    required String fullName,
+  }) async {
+    final existing = await SupabaseService.client
+        .from('profiles')
+        .select('id')
+        .eq('id', userId)
+        .maybeSingle();
+    if (existing != null) return;
+
+    await SupabaseService.client.from('profiles').insert({
+      'id': userId,
+      'phone': '', // À compléter par l'utilisateur (requis pour les transferts)
+      'full_name': fullName,
+      'role': 'user',
+      'kyc_tier': 'tier1',
+      'status': 'active',
+    });
   }
 
   Future<void> _hydrateAuthenticatedState(String userId) async {

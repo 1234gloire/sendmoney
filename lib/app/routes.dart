@@ -7,6 +7,7 @@ class AppRoutes {
   static const registerAgent = '/register-agent';
   static const otp = '/otp';
   static const createPin = '/create-pin';
+  static const completeProfile = '/complete-profile';
   static const unlock = '/unlock';
   static const unlockSetup = '/unlock-setup';
 
@@ -15,6 +16,7 @@ class AppRoutes {
   static const transferConfirm = '/transfer/confirm';
   static const remittance = '/remittance';
   static const remittanceHome = '/remittance-home';
+  static const remittanceHistory = '/remittance-history';
   static const remittanceProfile = '/remittance-profile';
   static const remittanceSecurity = '/remittance-security';
   static const remittanceUnlock = '/remittance-unlock';

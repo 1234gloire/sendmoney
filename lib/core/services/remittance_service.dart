@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../utils/security_utils.dart';
+import 'storage_service.dart';
 import 'supabase_service.dart';
 
 /// Service des transferts transfrontaliers (corridor Sénégal -> Congo via pawaPay).
@@ -40,8 +41,12 @@ class RemittanceService {
   /// ce ne sont pas des transferts, juste des estimations abandonnées.
   static Future<List<Map<String, dynamic>>> listMyRemittances({
     int limit = 50,
+    bool includeHidden = false,
   }) async {
     try {
+      final hiddenIds = includeHidden
+          ? <String>{}
+          : await _listHiddenRemittanceIds();
       final rows = await SupabaseService.client
           .from('remittances')
           .select(
@@ -52,10 +57,52 @@ class RemittanceService {
           )
           .not('status', 'in', '(quoted,expired)')
           .order('created_at', ascending: false)
-          .limit(limit);
-      return List<Map<String, dynamic>>.from(rows);
+          .limit(limit + hiddenIds.length);
+      return List<Map<String, dynamic>>.from(rows)
+          .where((row) => !hiddenIds.contains(row['id'] as String?))
+          .take(limit)
+          .toList();
     } catch (_) {
       return [];
+    }
+  }
+
+  static Future<bool> hideRemittance(String id) async {
+    final userId = SupabaseService.client.auth.currentUser?.id;
+    if (userId == null) return false;
+
+    await StorageService.saveHiddenRemittanceId(
+      userId: userId,
+      remittanceId: id,
+    );
+
+    try {
+      await SupabaseService.client.from('remittance_hidden_items').insert({
+        'remittance_id': id,
+      });
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<Set<String>> _listHiddenRemittanceIds() async {
+    final userId = SupabaseService.client.auth.currentUser?.id;
+    final localIds = userId == null
+        ? <String>{}
+        : await StorageService.getHiddenRemittanceIds(userId);
+
+    try {
+      final rows = await SupabaseService.client
+          .from('remittance_hidden_items')
+          .select('remittance_id');
+      final serverIds = List<Map<String, dynamic>>.from(rows)
+          .map((row) => row['remittance_id'] as String?)
+          .whereType<String>()
+          .toSet();
+      return {...localIds, ...serverIds};
+    } catch (_) {
+      return localIds;
     }
   }
 
@@ -84,13 +131,16 @@ class RemittanceService {
     required String country,
   }) async {
     try {
-      await SupabaseService.client.rpc('upsert_remittance_recipient', params: {
-        'p_first_name': firstName,
-        'p_last_name': lastName,
-        'p_phone': phone,
-        'p_provider': provider,
-        'p_country': country,
-      });
+      await SupabaseService.client.rpc(
+        'upsert_remittance_recipient',
+        params: {
+          'p_first_name': firstName,
+          'p_last_name': lastName,
+          'p_phone': phone,
+          'p_provider': provider,
+          'p_country': country,
+        },
+      );
     } catch (_) {
       // Échec silencieux : le carnet est un confort, pas bloquant pour l'envoi.
     }
@@ -136,7 +186,10 @@ class RemittanceService {
       // L'Edge Function renvoie un corps JSON {success:false, error} sur 4xx.
       final details = e.details;
       if (details is Map && details['error'] != null) {
-        return {'success': false, 'error': translateError(details['error'].toString())};
+        return {
+          'success': false,
+          'error': translateError(details['error'].toString()),
+        };
       }
       return {'success': false, 'error': 'Échec de l\'initiation du transfert'};
     } catch (_) {
@@ -191,8 +244,10 @@ class RemittanceService {
     Map<String, dynamic> params,
   ) async {
     try {
-      final result =
-          await SupabaseService.client.rpc(functionName, params: params);
+      final result = await SupabaseService.client.rpc(
+        functionName,
+        params: params,
+      );
       if (result is Map) {
         return Map<String, dynamic>.from(result);
       }
